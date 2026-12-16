@@ -9,6 +9,7 @@ export type Module = {
   id: string;
   n: number;
   title: string;
+  gated?: boolean;
   topics: Topic[];
 };
 
@@ -18,6 +19,8 @@ const t = (n: number, title: string, blurb: string): Topic => ({
   blurb,
   anchor: `t${String(n).padStart(2, "0")}`,
 });
+
+export const FOUNDATION_TOPIC_COUNT = 62;
 
 export const modules: Module[] = [
   {
@@ -124,7 +127,46 @@ export const modules: Module[] = [
       t(62, "Memory ordering and barriers", "SC, TSO, weak order, DMB/DSB/ISB, MFENCE, acquire/release."),
     ],
   },
+  {
+    id: "m7",
+    n: 7,
+    title: "Modern Memory Fabrics, Packaging & Accelerator Memory",
+    gated: true,
+    topics: [
+      t(63, "High-Bandwidth Memory (HBM) & 2.5D/3D Packaging", "Stacked DRAM dies, TSVs, base logic dies, silicon interposers, HBM2e/3/3e/4."),
+      t(64, "Compute Express Link (CXL) & Disaggregated Memory", "CXL.cache, CXL.mem, CXL.io protocols, expansion, CXL 3.x pooling and sharing."),
+      t(65, "Chiplet Interconnects & Memory Semantics", "UCIe die-to-die physical/logical links carrying coherent memory semantics."),
+      t(66, "Scratchpad Memories, SPM vs. Cache & Near/In-Memory Compute", "Software-managed SRAM, GPU SMEM, CIM/PIM reducing data movement."),
+    ],
+  },
+  {
+    id: "m8",
+    n: 8,
+    title: "Microarchitectural Security & Reliability",
+    gated: true,
+    topics: [
+      t(67, "Cache Timing Side Channels", "Flush+Reload, Prime+Probe, Flush+Flush, and Evict+Reload leak mechanics."),
+      t(68, "Speculative Execution & Transient Leaks", "Speculative loads, L1D fill buffers, and store buffers in Spectre/Meltdown."),
+      t(69, "Hardware Mitigations & Partitioning", "Intel CAT way partitioning, index/tag randomization, flush trade-offs, MTE."),
+      t(70, "RAS (Reliability, Availability, Serviceability) in Caches", "Patrol scrubbing, error containment, poison bits, and SDC protection."),
+    ],
+  },
+  {
+    id: "m9",
+    n: 9,
+    title: "Performance Modeling, Profiling & Compiler/OS Co-Design",
+    gated: true,
+    topics: [
+      t(71, "Roofline Model & Arithmetic Intensity", "FLOPs/byte intensity, memory vs compute ceilings, and ridge points."),
+      t(72, "Hardware Performance Counters & PMU Events", "MPKI, LLC/TLB miss rates, and memory-bound stall diagnostics."),
+      t(73, "Compiler & OS Memory Optimizations", "Loop tiling/blocking, array padding, huge pages, and NUMA-aware allocation."),
+    ],
+  },
 ];
+
+export const foundationTopics: Topic[] = modules
+  .filter((m) => !m.gated)
+  .flatMap((m) => m.topics);
 
 export const allTopics: Topic[] = modules.flatMap((m) => m.topics);
 

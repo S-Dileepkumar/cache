@@ -1,4 +1,24 @@
-import type { ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
+import { ArrowRight, CheckCircle2, Circle } from "lucide-react";
+
+type CompletionContextValue = {
+  completedSet: Set<number>;
+  toggleTopic: (n: number) => void;
+  completeAndNext: (n: number) => void;
+  advancedUnlocked: boolean;
+};
+
+const CompletionContext = createContext<CompletionContextValue | null>(null);
+
+export function CompletionProvider({
+  value,
+  children,
+}: {
+  value: CompletionContextValue;
+  children: ReactNode;
+}) {
+  return <CompletionContext.Provider value={value}>{children}</CompletionContext.Provider>;
+}
 
 export function Chapter({
   id,
@@ -13,16 +33,76 @@ export function Chapter({
   kicker: string;
   children: ReactNode;
 }) {
+  const ctx = useContext(CompletionContext);
+  const done = ctx?.completedSet.has(n) ?? false;
+  const canAdvance = n < 62 || (n === 62 && (ctx?.advancedUnlocked || !done)) || (n >= 63 && n < 73);
+
   return (
     <article id={id} className="scroll-mt-24 border-b border-border pb-14">
       <header className="mb-6">
-        <p className="font-mono text-xs tracking-[0.16em] text-accent uppercase">
-          Topic {String(n).padStart(2, "0")}
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="font-mono text-xs tracking-[0.16em] text-accent uppercase">
+            Topic {String(n).padStart(2, "0")}
+          </p>
+          {ctx ? (
+            <button
+              type="button"
+              onClick={() => ctx.toggleTopic(n)}
+              aria-pressed={done}
+              className={`inline-flex min-h-8 items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-[0.7rem] transition-colors ${
+                done
+                  ? "border-good/50 bg-good/15 text-good"
+                  : "border-border bg-surface text-muted hover:border-accent hover:text-fg"
+              }`}
+            >
+              {done ? <CheckCircle2 className="size-3.5" /> : <Circle className="size-3.5" />}
+              <span>{done ? "Completed" : "Mark Complete"}</span>
+            </button>
+          ) : null}
+        </div>
         <h2 className="mt-1 text-2xl font-semibold tracking-tight text-fg md:text-3xl">{title}</h2>
         <p className="mt-2 max-w-3xl text-sm text-muted">{kicker}</p>
       </header>
       <div className="prose-manual max-w-3xl text-[0.97rem] text-fg/95">{children}</div>
+      {ctx ? (
+        <div className="mt-8 flex max-w-3xl flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-3">
+          <div className="text-xs text-muted">
+            {done ? (
+              <span className="font-medium text-good">
+                Topic {String(n).padStart(2, "0")} marked complete.
+              </span>
+            ) : (
+              <span>
+                Finished reviewing Topic {String(n).padStart(2, "0")}? Mark it complete toward unlocking Modules 7–9.
+              </span>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => ctx.toggleTopic(n)}
+              className={`inline-flex min-h-9 items-center gap-1.5 rounded-md border px-3 text-xs font-medium transition-colors ${
+                done
+                  ? "border-good/50 bg-good/15 text-good hover:bg-good/20"
+                  : "border-border bg-surface-2 text-fg hover:border-accent"
+              }`}
+            >
+              {done ? <CheckCircle2 className="size-3.5" /> : <Circle className="size-3.5" />}
+              <span>{done ? "Completed" : "Mark Complete"}</span>
+            </button>
+            {canAdvance ? (
+              <button
+                type="button"
+                onClick={() => ctx.completeAndNext(n)}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-md bg-accent px-3 text-xs font-medium text-accent-fg transition-opacity hover:opacity-90"
+              >
+                <span>{done ? `Next: Topic ${String(n + 1).padStart(2, "0")}` : "Complete & Next"}</span>
+                <ArrowRight className="size-3.5" />
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
     </article>
   );
 }
