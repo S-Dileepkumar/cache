@@ -1,0 +1,5 @@
+{
+  "name": "Silicon Trenches — Cache & Memory TRM",
+  "description": "Principal-level technical reference for SRAM, DRAM, caches, coherence, and virtual memory.",
+  "requestFramePermissions": []
+}

@@ -1,17 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Menu, Moon, Search, Sun, X } from "lucide-react";
-import { allTopics, modules, type Module } from "@/manual/syllabus";
+import { modules, type Module } from "@/manual/syllabus";
 import { Module1 } from "@/manual/module1";
-
-const LAYERS = [
-  "First-principles problem statement",
-  "Deep microarchitectural and gate/circuit mechanics",
-  "Regressive sub-topic and edge-case analysis",
-  "Mathematical formulation and worked silicon example",
-  "Visual diagram or interactive simulator",
-  "Principal architect’s trade-off matrix",
-  "Quick-reference verification checklist",
-];
+import { Module2 } from "@/manual/module2";
+import { Module3 } from "@/manual/module3";
+import { Module4 } from "@/manual/module4";
+import { Module5 } from "@/manual/module5";
+import { Module6 } from "@/manual/module6";
 
 function applyTheme(theme: "dark" | "light") {
   document.documentElement.dataset.theme = theme;
@@ -148,7 +143,7 @@ export function ManualApp() {
           </label>
           <nav className="scroll-thin min-h-0 flex-1 overflow-y-auto px-2 py-2" aria-label="Topics">
             {filtered.map((mod) => (
-              <ModuleNav key={mod.id} mod={mod} active={active} onJump={jump} queued={mod.n > 1} />
+              <ModuleNav key={mod.id} mod={mod} active={active} onJump={jump} />
             ))}
             {filtered.length === 0 ? (
               <p className="px-2 py-6 text-sm text-muted">No topic matches that filter.</p>
@@ -158,36 +153,50 @@ export function ManualApp() {
 
         <main ref={mainRef} className="scroll-thin min-w-0 flex-1 overflow-y-auto">
           <div className="border-b border-border px-4 py-8 md:px-10">
-            <p className="font-mono text-xs tracking-[0.18em] text-accent uppercase">Batch 1 of 4 · sign-off copy</p>
+            <p className="font-mono text-xs tracking-[0.18em] text-accent uppercase">
+              Complete Edition · 6 Modules · 62 Topics · 6 Interactive Labs
+            </p>
             <h1 className="mt-2 max-w-3xl text-3xl font-semibold tracking-tight md:text-4xl">
               Memory, from the capacitor up
             </h1>
             <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted md:text-base">
-              A working manual for people who time wordlines and argue about MSHRs. Module 1 is complete:
-              seven chapters, seven layers each, and a clock-stepped 6T sense-amp lab. Topics 8–62 are in the
-              contents so the anchors stay stable; their chapters land on the next tape-out. Say Continue
-              when you want Modules 2 and 3.
+              A working manual for people who time wordlines, size MSHRs, and verify memory ordering. All 62
+              topics across 6 modules are live in full seven-layer depth alongside six clock-stepped silicon labs.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <button
                 type="button"
                 className="min-h-11 rounded-md bg-accent px-4 text-sm font-medium text-accent-fg"
-                onClick={() => jump("lab-sram")}
-              >
-                Open the sense-amp lab
-              </button>
-              <button
-                type="button"
-                className="min-h-11 rounded-md border border-border px-4 text-sm"
                 onClick={() => jump("t01")}
               >
-                Start at topic 01
+                Start at Topic 01
               </button>
+              {[
+                ["lab-sram", "Lab 1: 6T SRAM"],
+                ["lab-slicer", "Lab 2: Tag Matcher"],
+                ["lab-policy", "Lab 3: Replacement/Write"],
+                ["lab-mshr", "Lab 4: MSHR & SB"],
+                ["lab-coherence", "Lab 5: MOESI"],
+                ["lab-vipt", "Lab 6: VIPT Aliasing"],
+              ].map(([id, label]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className="min-h-11 rounded-md border border-border px-3 text-xs font-mono hover:border-accent"
+                  onClick={() => jump(id)}
+                >
+                  {label}
+                </button>
+              ))}
             </div>
           </div>
           <div className="px-4 py-8 md:px-10">
             <Module1 />
-            <QueuedTopics />
+            <Module2 />
+            <Module3 />
+            <Module4 />
+            <Module5 />
+            <Module6 />
           </div>
         </main>
       </div>
@@ -199,12 +208,10 @@ function ModuleNav({
   mod,
   active,
   onJump,
-  queued,
 }: {
   mod: Module;
   active: string;
   onJump: (id: string) => void;
-  queued: boolean;
 }) {
   return (
     <div className="mb-3">
@@ -216,11 +223,7 @@ function ModuleNav({
         <span className="text-sm font-semibold">
           {mod.n}. {mod.title}
         </span>
-        {queued ? (
-          <span className="shrink-0 font-mono text-[0.6rem] tracking-wider text-muted uppercase">Queued</span>
-        ) : (
-          <span className="shrink-0 font-mono text-[0.6rem] tracking-wider text-accent uppercase">Live</span>
-        )}
+        <span className="shrink-0 font-mono text-[0.6rem] tracking-wider text-accent uppercase">Live</span>
       </button>
       <ul className="mt-1">
         {mod.topics.map((topic) => {
@@ -242,34 +245,5 @@ function ModuleNav({
         })}
       </ul>
     </div>
-  );
-}
-
-function QueuedTopics() {
-  const rest = allTopics.filter((topic) => topic.n > 7);
-  return (
-    <section id="queued" className="mt-12 max-w-3xl scroll-mt-24">
-      <h2 className="text-2xl font-semibold">Tape-out hold — topics 08–62</h2>
-      <p className="mt-2 text-sm text-muted">
-        The navigation anchors are allocated. Each chapter below keeps its place in the manual. The seven-layer
-        treatment, equations, and labs 2–6 are the next batches: Modules 2–3, then Module 4, then Modules 5–6.
-      </p>
-      <div className="mt-6 space-y-4">
-        {rest.map((topic) => (
-          <article key={topic.anchor} id={topic.anchor} className="scroll-mt-24 rounded-lg border border-border bg-surface px-4 py-3">
-            <p className="font-mono text-[0.7rem] tracking-[0.14em] text-muted uppercase">
-              Topic {String(topic.n).padStart(2, "0")} · queued
-            </p>
-            <h3 className="text-lg font-semibold">{topic.title}</h3>
-            <p className="text-sm text-muted">{topic.blurb}</p>
-            <ol className="mt-2 list-decimal pl-5 text-xs text-muted">
-              {LAYERS.map((layer) => (
-                <li key={layer}>{layer}</li>
-              ))}
-            </ol>
-          </article>
-        ))}
-      </div>
-    </section>
   );
 }
