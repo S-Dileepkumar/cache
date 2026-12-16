@@ -18,12 +18,15 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-        with:
-          ref: ${{ github.ref_name }}
-          fetch-depth: 1
-          persist-credentials: false
+      - name: Checkout repository (SHA-1 and SHA-256 compatible)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s dotglob nullglob
+          rm -rf ./*
+          BRANCH="${GITHUB_REF_NAME:-main}"
+          git clone --depth 1 --branch "$BRANCH" "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" .
+          git remote set-url origin "https://github.com/${GITHUB_REPOSITORY}.git"
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
