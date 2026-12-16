@@ -2,7 +2,7 @@ import { r as __toESM } from "../_runtime.mjs";
 import { Wt as require_react, _ as createRootRoute, d as HeadContent, g as createFileRoute, h as lazyRouteComponent, m as Outlet, p as createRouter, u as Scripts, v as useRouter, y as require_jsx_runtime } from "../_libs/@tanstack/react-router+[...].mjs";
 import { n as TriangleAlert } from "../_libs/lucide-react.mjs";
 import { a as union, i as string, n as number, r as object, t as literal } from "../_libs/zod.mjs";
-// node_modules/.nitro/vite/services/ssr/assets/router-B7gVoxfA.js
+// node_modules/.nitro/vite/services/ssr/assets/router-FbInJc5M.js
 var import_jsx_runtime = require_jsx_runtime();
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var FALLBACK_MESSAGE = "An unexpected error occurred. Try reloading the page.";
@@ -330,7 +330,7 @@ function PreviewHostBridge() {
 	}, [router]);
 	return null;
 }
-var styles_default = "/assets/styles-trzYi0yK.css";
+var styles_default = "/assets/styles-DEyK5jWN.css";
 var APP_NAME = "Silicon Trenches";
 var Route$1 = createRootRoute({
 	head: () => ({
@@ -381,7 +381,7 @@ var Route$1 = createRootRoute({
 		] })]
 	})
 });
-var $$splitComponentImporter = () => import("./routes-Dl8V3X8b.mjs");
+var $$splitComponentImporter = () => import("./routes-BYdfPL-R.mjs");
 var rootRouteChildren = { IndexRoute: createFileRoute("/")({ component: lazyRouteComponent($$splitComponentImporter, "component") }).update({
 	id: "/",
 	path: "/",

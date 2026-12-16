@@ -1136,6 +1136,32 @@ function Topic5() {
           not stream the open row) that bank contributes ~1.3 GB/s. Count the banks before you promise a
           bandwidth.
         </p>
+        <DiagramFrame title="Roofline Model: Memory-Bound Slope (DDR5 vs. HBM3) &amp; Little’s Law Knee">
+          <svg viewBox="0 0 640 155" className="h-auto w-full" role="img" aria-label="Roofline model DDR5 vs HBM3">
+            <line x1="64" y1="126" x2="600" y2="126" stroke="var(--color-border)" />
+            <line x1="64" y1="18" x2="64" y2="126" stroke="var(--color-border)" />
+            {/* Compute roof */}
+            <line x1="64" y1="32" x2="585" y2="32" stroke="var(--color-border)" strokeDasharray="4 3" />
+            <text x="580" y="26" textAnchor="end" fill="var(--color-muted)" fontSize="9" fontFamily="IBM Plex Mono, monospace">
+              Peak Core Compute Ceiling
+            </text>
+            {/* DDR5 Roofline */}
+            <polyline fill="none" stroke="var(--color-bad)" strokeWidth="2.4" points="70,124 380,32 585,32" />
+            <circle cx="380" cy="32" r="4" fill="var(--color-bad)" />
+            <text x="380" y="48" textAnchor="middle" fill="var(--color-bad)" fontSize="9" fontFamily="IBM Plex Mono, monospace">
+              DDR5 Ridge (~32 FLOP/B)
+            </text>
+            {/* HBM3 Roofline */}
+            <polyline fill="none" stroke="var(--color-good)" strokeWidth="2.4" points="70,124 195,32 585,32" />
+            <circle cx="195" cy="32" r="4" fill="var(--color-good)" />
+            <text x="195" y="48" textAnchor="middle" fill="var(--color-good)" fontSize="9" fontFamily="IBM Plex Mono, monospace">
+              HBM3 Ridge (~4 FLOP/B)
+            </text>
+            <text x="330" y="144" textAnchor="middle" fill="var(--color-muted)" fontSize="9.5" fontFamily="IBM Plex Sans, sans-serif">
+              Arithmetic Intensity (FLOP / DRAM Byte) — Caching &amp; Tiling shift kernels rightward
+            </text>
+          </svg>
+        </DiagramFrame>
       </Layer>
       <Layer n={5} title="Visual diagram or interactive simulator">
         <p>
@@ -1332,6 +1358,22 @@ function Topic6() {
                 stroke="var(--color-border)"
               />
             ))}
+          </svg>
+        </DiagramFrame>
+        <DiagramFrame title="Cache-Blocked 32×32 GEMM Tiles (24 KB Total Fit in 32 KB 8-Way L1D)">
+          <svg viewBox="0 0 640 120" className="h-auto w-full" role="img" aria-label="GEMM cache blocking residency">
+            <rect x="20" y="20" width="600" height="82" rx="6" fill="var(--color-surface-2)" stroke="var(--color-border)" />
+            <text x="34" y="38" fill="var(--color-accent)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">
+              32 KB 8-Way L1D Capacity Envelope (8 KB slack avoids conflict eviction)
+            </text>
+            <rect x="34" y="48" width="135" height="40" rx="4" fill="var(--color-trace-bl)" fillOpacity="0.22" stroke="var(--color-trace-bl)" />
+            <text x="101" y="72" textAnchor="middle" fill="var(--color-fg)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">A_tile (8 KB)</text>
+            <rect x="179" y="48" width="135" height="40" rx="4" fill="var(--color-trace-blb)" fillOpacity="0.22" stroke="var(--color-trace-blb)" />
+            <text x="246" y="72" textAnchor="middle" fill="var(--color-fg)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">B_tile (8 KB)</text>
+            <rect x="324" y="48" width="135" height="40" rx="4" fill="var(--color-good)" fillOpacity="0.22" stroke="var(--color-good)" />
+            <text x="391" y="72" textAnchor="middle" fill="var(--color-good)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">C_tile (8 KB)</text>
+            <rect x="469" y="48" width="137" height="40" rx="4" fill="var(--color-bg)" stroke="var(--color-border)" strokeDasharray="4 3" />
+            <text x="537" y="72" textAnchor="middle" fill="var(--color-muted)" fontSize="9" fontFamily="IBM Plex Mono, monospace">8 KB Margin + Stack</text>
           </svg>
         </DiagramFrame>
         <p className="text-sm text-muted">

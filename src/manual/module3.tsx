@@ -467,6 +467,19 @@ function Topic23() {
         <p>
           Step through the <strong>Replacement &amp; Write-Policy Engine Lab</strong> below to watch LRU, Tree-PLRU (with live 3-bit binary tree), FIFO, and SRRIP RRPV aging side-by-side on custom traces.
         </p>
+        <DiagramFrame title="5-Line Cyclic Thrash (A, B, C, D, E in 4 Ways): True LRU 0% vs. SRRIP 60% Hit Rate">
+          <svg viewBox="0 0 640 116" className="h-auto w-full" role="img" aria-label="SRRIP scan resistance comparison">
+            <rect x="20" y="16" width="285" height="82" rx="5" fill="var(--color-surface-2)" stroke="var(--color-bad)" />
+            <text x="162" y="36" textAnchor="middle" fill="var(--color-bad)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">True LRU / Tree-PLRU (0% Hit Rate)</text>
+            <text x="162" y="56" textAnchor="middle" fill="var(--color-fg)" fontSize="9" fontFamily="IBM Plex Mono, monospace">E evicts A → A evicts B → B evicts C</text>
+            <text x="162" y="76" textAnchor="middle" fill="var(--color-bad)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">Every access chases the evicted tail</text>
+
+            <rect x="335" y="16" width="285" height="82" rx="5" fill="var(--color-surface-2)" stroke="var(--color-good)" />
+            <text x="477" y="36" textAnchor="middle" fill="var(--color-good)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">SRRIP / BRRIP (60% Hit Rate)</text>
+            <text x="477" y="56" textAnchor="middle" fill="var(--color-fg)" fontSize="9" fontFamily="IBM Plex Mono, monospace">A,B,C stay at RRPV=0 · D,E churn in W3</text>
+            <text x="477" y="76" textAnchor="middle" fill="var(--color-good)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">Scan lines self-evict before touching hot ways</text>
+          </svg>
+        </DiagramFrame>
       </Layer>
       <Layer n={6} title="Principal architect’s trade-off matrix">
         <Matrix
@@ -857,6 +870,21 @@ function Topic28() {
           • <strong>Pointer Chase (MLP = 1):</strong> AMAT<sub>L1</sub> = 4 + 0.05 × 36.5 = <strong>5.825 cyc</strong>.<br />
           • <strong>Vector Loop (MLP = 4 on off-core misses):</strong> AMAT<sub>L1</sub> = 4 + 0.05 × (14 + 0.25 × 90 / 4) = <strong>4.98 cyc</strong>.
         </p>
+        <DiagramFrame title="Recursive AMAT Waterfall Attribution (5.825 Cycles Total at MLP=1)">
+          <svg viewBox="0 0 640 78" className="h-auto w-full" role="img" aria-label="Recursive AMAT attribution bar">
+            <rect x="20" y="20" width="380" height="28" rx="3" fill="var(--color-good)" fillOpacity="0.26" stroke="var(--color-good)" />
+            <text x="210" y="38" textAnchor="middle" fill="var(--color-fg)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">L1 Hit Base: 4.00 cyc (68.7%)</text>
+            <rect x="404" y="20" width="70" height="28" rx="3" fill="var(--color-trace-bl)" fillOpacity="0.28" stroke="var(--color-trace-bl)" />
+            <text x="439" y="38" textAnchor="middle" fill="var(--color-fg)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">L2: 0.70</text>
+            <rect x="478" y="20" width="60" height="28" rx="3" fill="var(--color-accent)" fillOpacity="0.28" stroke="var(--color-accent)" />
+            <text x="508" y="38" textAnchor="middle" fill="var(--color-fg)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">L3: 0.53</text>
+            <rect x="542" y="20" width="76" height="28" rx="3" fill="var(--color-bad)" fillOpacity="0.28" stroke="var(--color-bad)" />
+            <text x="580" y="38" textAnchor="middle" fill="var(--color-bad)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">DRAM: 0.60</text>
+            <text x="320" y="66" textAnchor="middle" fill="var(--color-muted)" fontSize="9" fontFamily="IBM Plex Mono, monospace">
+              Only 0.375% global DRAM miss rate (0.05×0.25×0.30) contributes +0.60 cyc to every single load!
+            </text>
+          </svg>
+        </DiagramFrame>
       </Layer>
       <Layer n={5} title="Visual diagram or interactive simulator">
         <DiagramFrame title="Serial Pointer-Chase AMAT (MLP=1) vs. Overlapped OoO AMAT (MLP=4)">

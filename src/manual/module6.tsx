@@ -248,6 +248,18 @@ function Topic57() {
             <text x="530" y="82" textAnchor="middle" fill="var(--color-muted)" fontSize="8" fontFamily="IBM Plex Mono, monospace">Coherent L1D/L2 reads</text>
           </svg>
         </DiagramFrame>
+        <DiagramFrame title="Context-Switch IPC: Full CR3 Flush Sawtooth vs. 12-Bit PCID/ASID Residency">
+          <svg viewBox="0 0 640 112" className="h-auto w-full" role="img" aria-label="PCID vs untagged TLB flush IPC">
+            <line x1="44" y1="88" x2="610" y2="88" stroke="var(--color-border)" />
+            <line x1="44" y1="16" x2="44" y2="88" stroke="var(--color-border)" />
+            <polyline fill="none" stroke="var(--color-good)" strokeWidth="2.2" points="48,26 190,26 195,34 210,26 390,26 395,34 410,26 600,26" />
+            <polyline fill="none" stroke="var(--color-bad)" strokeWidth="2.2" points="48,26 188,26 192,78 245,42 388,26 392,78 450,40 600,28" />
+            <text x="192" y="102" textAnchor="middle" fill="var(--color-muted)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">Ctx Switch #1</text>
+            <text x="392" y="102" textAnchor="middle" fill="var(--color-muted)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">Ctx Switch #2</text>
+            <text x="598" y="20" textAnchor="end" fill="var(--color-good)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">With PCID/ASID (Hot TLB Kept)</text>
+            <text x="275" y="72" textAnchor="middle" fill="var(--color-bad)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">No PCID: Cold Page-Walk Storm</text>
+          </svg>
+        </DiagramFrame>
       </Layer>
       <Layer n={6} title="Principal architect’s trade-off matrix">
         <Matrix
@@ -632,6 +644,24 @@ function Topic62() {
             <text x="480" y="42" textAnchor="middle" fill="var(--color-trace-bl)" fontSize="10" fontFamily="IBM Plex Mono, monospace">ARM / RISC-V: LDAR / STLR / DMB</text>
             <text x="480" y="62" textAnchor="middle" fill="var(--color-fg)" fontSize="9" fontFamily="IBM Plex Mono, monospace">STLR: Older R/W finish before visible</text>
             <text x="480" y="80" textAnchor="middle" fill="var(--color-good)" fontSize="9" fontFamily="IBM Plex Mono, monospace">LDAR: Younger R/W wait for Acquire</text>
+          </svg>
+        </DiagramFrame>
+        <DiagramFrame title="One-Way Barrier Half-Fences (LDAR / STLR) vs. Bidirectional Full Fence (DMB SY / MFENCE)">
+          <svg viewBox="0 0 640 112" className="h-auto w-full" role="img" aria-label="One-way acquire release vs full memory barrier">
+            <rect x="20" y="16" width="186" height="78" rx="5" fill="var(--color-surface-2)" stroke="var(--color-good)" />
+            <text x="113" y="36" textAnchor="middle" fill="var(--color-good)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">Acquire (LDAR)</text>
+            <text x="113" y="56" textAnchor="middle" fill="var(--color-fg)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">Older ops MAY sink ↓</text>
+            <text x="113" y="74" textAnchor="middle" fill="var(--color-bad)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">Younger R/W BLOCKED ↑</text>
+
+            <rect x="227" y="16" width="186" height="78" rx="5" fill="var(--color-surface-2)" stroke="var(--color-trace-bl)" />
+            <text x="320" y="36" textAnchor="middle" fill="var(--color-trace-bl)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">Release (STLR)</text>
+            <text x="320" y="56" textAnchor="middle" fill="var(--color-bad)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">Older R/W BLOCKED ↓</text>
+            <text x="320" y="74" textAnchor="middle" fill="var(--color-fg)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">Younger ops MAY hoist ↑</text>
+
+            <rect x="434" y="16" width="186" height="78" rx="5" fill="var(--color-surface-2)" stroke="var(--color-accent)" />
+            <text x="527" y="36" textAnchor="middle" fill="var(--color-accent)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">Full Fence (DMB / MFENCE)</text>
+            <text x="527" y="56" textAnchor="middle" fill="var(--color-bad)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">All Older Drain Completely</text>
+            <text x="527" y="74" textAnchor="middle" fill="var(--color-bad)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">No Younger Ops Speculate</text>
           </svg>
         </DiagramFrame>
       </Layer>

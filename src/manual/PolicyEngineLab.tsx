@@ -178,6 +178,7 @@ export function PolicyEngineLab() {
   const [writeMode, setWriteMode] = useState<WriteMode>("WB_WA");
   const [stepIdx, setStepIdx] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState<0.25 | 0.5 | 1 | 2>(1);
 
   const ops = useMemo(() => parseTrace(traceText), [traceText]);
 
@@ -202,9 +203,9 @@ export function PolicyEngineLab() {
         }
         return s + 1;
       });
-    }, 650);
+    }, Math.round(650 / speed));
     return () => window.clearInterval(id);
-  }, [playing, snapshots.length]);
+  }, [playing, snapshots.length, speed]);
 
   const hitRate = cur.hits + cur.misses > 0 ? ((cur.hits / (cur.hits + cur.misses)) * 100).toFixed(1) : "0.0";
 
@@ -220,9 +221,25 @@ export function PolicyEngineLab() {
             Single 4-way set, 64 B lines. Compare LRU, Tree-PLRU, FIFO, and SRRIP under Write-Back + Write-Allocate versus Write-Through + No-Write-Allocate.
           </p>
         </div>
-        <p className="font-mono text-xs text-muted">
-          access {clampedIdx}/{ops.length}
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 rounded border border-border bg-bg p-0.5 font-mono text-[0.68rem]" role="group" aria-label="Playback speed">
+            {([0.25, 0.5, 1, 2] as const).map((sp) => (
+              <button
+                key={sp}
+                type="button"
+                onClick={() => setSpeed(sp)}
+                className={`whitespace-nowrap rounded px-2 py-1 tabular-nums ${
+                  speed === sp ? "bg-accent text-accent-fg font-semibold" : "text-muted hover:text-fg"
+                }`}
+              >
+                {sp}×
+              </button>
+            ))}
+          </div>
+          <p className="font-mono text-xs text-muted tabular-nums">
+            access {clampedIdx}/{ops.length}
+          </p>
+        </div>
       </header>
 
       <div className="grid gap-3 border-b border-border px-4 py-4 lg:grid-cols-3">
@@ -327,39 +344,161 @@ export function PolicyEngineLab() {
         </div>
 
         <div className="rounded-md border border-border bg-bg p-3">
-          <p className="font-mono text-[0.65rem] tracking-[0.14em] text-muted uppercase">
-            Tree-PLRU Binary State (3 bits)
-          </p>
-          <svg viewBox="0 0 240 125" className="mt-2 h-auto w-full" role="img" aria-label="Tree-PLRU state">
-            <line x1="120" y1="26" x2="65" y2="62" stroke={cur.plruBits[0] === 0 ? "var(--color-accent)" : "var(--color-border)"} strokeWidth={cur.plruBits[0] === 0 ? 2.5 : 1.2} />
-            <line x1="120" y1="26" x2="175" y2="62" stroke={cur.plruBits[0] === 1 ? "var(--color-accent)" : "var(--color-border)"} strokeWidth={cur.plruBits[0] === 1 ? 2.5 : 1.2} />
-            <line x1="65" y1="62" x2="35" y2="98" stroke={cur.plruBits[1] === 0 ? "var(--color-trace-bl)" : "var(--color-border)"} strokeWidth={cur.plruBits[1] === 0 ? 2.2 : 1.2} />
-            <line x1="65" y1="62" x2="95" y2="98" stroke={cur.plruBits[1] === 1 ? "var(--color-trace-bl)" : "var(--color-border)"} strokeWidth={cur.plruBits[1] === 1 ? 2.2 : 1.2} />
-            <line x1="175" y1="62" x2="145" y2="98" stroke={cur.plruBits[2] === 0 ? "var(--color-trace-bl)" : "var(--color-border)"} strokeWidth={cur.plruBits[2] === 0 ? 2.2 : 1.2} />
-            <line x1="175" y1="62" x2="205" y2="98" stroke={cur.plruBits[2] === 1 ? "var(--color-trace-bl)" : "var(--color-border)"} strokeWidth={cur.plruBits[2] === 1 ? 2.2 : 1.2} />
-            <circle cx="120" cy="24" r="13" fill="var(--color-surface-2)" stroke="var(--color-accent)" />
-            <text x="120" y="28" textAnchor="middle" fill="var(--color-fg)" fontSize="10" fontFamily="IBM Plex Mono, monospace">
-              b0={cur.plruBits[0]}
-            </text>
-            <circle cx="65" cy="62" r="12" fill="var(--color-surface-2)" stroke="var(--color-border)" />
-            <text x="65" y="66" textAnchor="middle" fill="var(--color-fg)" fontSize="10" fontFamily="IBM Plex Mono, monospace">
-              b1={cur.plruBits[1]}
-            </text>
-            <circle cx="175" cy="62" r="12" fill="var(--color-surface-2)" stroke="var(--color-border)" />
-            <text x="175" y="66" textAnchor="middle" fill="var(--color-fg)" fontSize="10" fontFamily="IBM Plex Mono, monospace">
-              b2={cur.plruBits[2]}
-            </text>
-            {[
-              [35, "W0"],
-              [95, "W1"],
-              [145, "W2"],
-              [205, "W3"],
-            ].map(([x, lbl]) => (
-              <text key={String(lbl)} x={Number(x)} y="116" textAnchor="middle" fill="var(--color-muted)" fontSize="10" fontFamily="IBM Plex Mono, monospace">
-                {lbl}
-              </text>
-            ))}
-          </svg>
+          {policy === "Tree-PLRU" ? (
+            <>
+              <p className="font-mono text-[0.65rem] tracking-[0.14em] text-muted uppercase">
+                Tree-PLRU Victim Pointer (3 bits)
+              </p>
+              <svg viewBox="0 0 240 128" className="mt-2 h-auto w-full" role="img" aria-label="Tree-PLRU state">
+                {(() => {
+                  const nextVictim =
+                    cur.plruBits[0] === 0 ? (cur.plruBits[1] === 0 ? 0 : 1) : cur.plruBits[2] === 0 ? 2 : 3;
+                  return (
+                    <>
+                      <line x1="120" y1="26" x2="65" y2="62" stroke={cur.plruBits[0] === 0 ? "var(--color-accent)" : "var(--color-border)"} strokeWidth={cur.plruBits[0] === 0 ? 2.6 : 1.2} />
+                      <line x1="120" y1="26" x2="175" y2="62" stroke={cur.plruBits[0] === 1 ? "var(--color-accent)" : "var(--color-border)"} strokeWidth={cur.plruBits[0] === 1 ? 2.6 : 1.2} />
+                      <line x1="65" y1="62" x2="35" y2="98" stroke={cur.plruBits[1] === 0 ? "var(--color-trace-bl)" : "var(--color-border)"} strokeWidth={cur.plruBits[1] === 0 ? 2.2 : 1.2} />
+                      <line x1="65" y1="62" x2="95" y2="98" stroke={cur.plruBits[1] === 1 ? "var(--color-trace-bl)" : "var(--color-border)"} strokeWidth={cur.plruBits[1] === 1 ? 2.2 : 1.2} />
+                      <line x1="175" y1="62" x2="145" y2="98" stroke={cur.plruBits[2] === 0 ? "var(--color-trace-bl)" : "var(--color-border)"} strokeWidth={cur.plruBits[2] === 0 ? 2.2 : 1.2} />
+                      <line x1="175" y1="62" x2="205" y2="98" stroke={cur.plruBits[2] === 1 ? "var(--color-trace-bl)" : "var(--color-border)"} strokeWidth={cur.plruBits[2] === 1 ? 2.2 : 1.2} />
+                      <circle cx="120" cy="24" r="13" fill="var(--color-surface-2)" stroke="var(--color-accent)" />
+                      <text x="120" y="28" textAnchor="middle" fill="var(--color-fg)" fontSize="10" fontFamily="IBM Plex Mono, monospace">
+                        b0={cur.plruBits[0]}
+                      </text>
+                      <circle cx="65" cy="62" r="12" fill="var(--color-surface-2)" stroke="var(--color-border)" />
+                      <text x="65" y="66" textAnchor="middle" fill="var(--color-fg)" fontSize="10" fontFamily="IBM Plex Mono, monospace">
+                        b1={cur.plruBits[1]}
+                      </text>
+                      <circle cx="175" cy="62" r="12" fill="var(--color-surface-2)" stroke="var(--color-border)" />
+                      <text x="175" y="66" textAnchor="middle" fill="var(--color-fg)" fontSize="10" fontFamily="IBM Plex Mono, monospace">
+                        b2={cur.plruBits[2]}
+                      </text>
+                      {[
+                        [35, "W0", 0],
+                        [95, "W1", 1],
+                        [145, "W2", 2],
+                        [205, "W3", 3],
+                      ].map(([x, lbl, idx]) => {
+                        const vic = Number(idx) === nextVictim;
+                        return (
+                          <g key={String(lbl)}>
+                            <rect
+                              x={Number(x) - 16}
+                              y="102"
+                              width="32"
+                              height="18"
+                              rx="3"
+                              fill={vic ? "var(--color-bad)" : "var(--color-surface-2)"}
+                              fillOpacity={vic ? 0.2 : 1}
+                              stroke={vic ? "var(--color-bad)" : "var(--color-border)"}
+                            />
+                            <text x={Number(x)} y="114" textAnchor="middle" fill={vic ? "var(--color-bad)" : "var(--color-muted)"} fontSize="9.5" fontFamily="IBM Plex Mono, monospace">
+                              {lbl}{vic ? "*" : ""}
+                            </text>
+                          </g>
+                        );
+                      })}
+                    </>
+                  );
+                })()}
+              </svg>
+            </>
+          ) : policy === "SRRIP" ? (
+            <>
+              <p className="font-mono text-[0.65rem] tracking-[0.14em] text-muted uppercase">
+                SRRIP Prediction Ladder (Evict RRPV=3)
+              </p>
+              <svg viewBox="0 0 240 128" className="mt-2 h-auto w-full" role="img" aria-label="SRRIP RRPV ladder">
+                {[0, 1, 2, 3].map((idx) => {
+                  const w = cur.ways[idx];
+                  const barH = 16 + w.rrpv * 20;
+                  const y = 100 - barH;
+                  const col = w.rrpv >= 3 ? "var(--color-bad)" : w.rrpv === 0 ? "var(--color-good)" : "var(--color-trace-bl)";
+                  return (
+                    <g key={idx}>
+                      <rect x={22 + idx * 54} y={y} width="38" height={barH} rx="4" fill={col} fillOpacity="0.24" stroke={col} />
+                      <text x={41 + idx * 54} y={y + 13} textAnchor="middle" fill={col} fontSize="10" fontWeight="600" fontFamily="IBM Plex Mono, monospace">
+                        R={w.rrpv}
+                      </text>
+                      <text x={41 + idx * 54} y="116" textAnchor="middle" fill="var(--color-muted)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">
+                        W{idx}
+                      </text>
+                    </g>
+                  );
+                })}
+              </svg>
+            </>
+          ) : (
+            <>
+              <p className="font-mono text-[0.65rem] tracking-[0.14em] text-muted uppercase">
+                {policy} Age Order (Lowest Clk = Victim)
+              </p>
+              <svg viewBox="0 0 240 128" className="mt-2 h-auto w-full" role="img" aria-label="LRU FIFO age order">
+                {[...cur.ways]
+                  .map((w, idx) => ({ ...w, idx }))
+                  .sort((a, b) => b.age - a.age)
+                  .map((w, rank) => {
+                    const y = 10 + rank * 28;
+                    const isVic = rank === 3;
+                    const col = isVic ? "var(--color-bad)" : rank === 0 ? "var(--color-good)" : "var(--color-trace-bl)";
+                    return (
+                      <g key={w.idx}>
+                        <rect x="12" y={y} width="216" height="22" rx="4" fill={col} fillOpacity="0.16" stroke={col} />
+                        <text x="22" y={y + 14.5} fill="var(--color-fg)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">
+                          {rank === 0 ? "MRU" : isVic ? "VICTIM" : `#${rank + 1}`} · W{w.idx} ({w.tag !== null ? `0x${w.tag.toString(16).toUpperCase()}` : "EMP"})
+                        </text>
+                        <text x="218" y={y + 14.5} textAnchor="end" fill={col} fontSize="9" fontFamily="IBM Plex Mono, monospace">
+                          t={w.age}
+                        </text>
+                      </g>
+                    );
+                  })}
+              </svg>
+            </>
+          )}
+        </div>
+      </div>
+
+      {/* Live L2 Bus Traffic & Hit/Miss Visual Bar */}
+      <div className="px-4 pb-3">
+        <div className="rounded-md border border-border bg-bg p-3">
+          {(() => {
+            const totalAcc = Math.max(1, cur.hits + cur.misses);
+            const hitW = Math.round((cur.hits / totalAcc) * 280);
+            const refillBytes = cur.misses > 0 ? Math.max(0, cur.busBytes - cur.dirtyWritebacks * 64 - (writeMode === "WT_NWA" ? cur.hits * 0 : 0)) : 0;
+            const wbBytes = cur.dirtyWritebacks * 64;
+            const maxBus = Math.max(64, cur.busBytes);
+            const refW = Math.round((refillBytes / maxBus) * 280);
+            const wbW = Math.round((wbBytes / maxBus) * 280);
+            return (
+              <svg viewBox="0 0 640 46" className="h-auto w-full" role="img" aria-label="Hit rate and bus traffic telemetry bars">
+                <text x="8" y="14" fill="var(--color-muted)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">
+                  HIT / MISS RATIO ({cur.hits}H / {cur.misses}M)
+                </text>
+                <rect x="8" y="20" width="280" height="16" rx="3" fill="var(--color-bad)" fillOpacity="0.22" stroke="var(--color-bad)" />
+                <rect x="8" y="20" width={hitW} height="16" rx="3" fill="var(--color-good)" fillOpacity="0.32" stroke="var(--color-good)" />
+                <text x="148" y="31" textAnchor="middle" fill="var(--color-fg)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">
+                  {hitRate}% Hits
+                </text>
+
+                <text x="340" y="14" fill="var(--color-muted)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">
+                  L2 BUS TRAFFIC ({cur.busBytes} B = Refill/WT + {wbBytes} B Dirty WB)
+                </text>
+                <rect x="340" y="20" width="280" height="16" rx="3" fill="var(--color-surface-2)" stroke="var(--color-border)" />
+                {cur.busBytes > 0 ? (
+                  <>
+                    <rect x="340" y="20" width={Math.max(4, refW)} height="16" rx="2" fill="var(--color-trace-bl)" fillOpacity="0.4" />
+                    {wbBytes > 0 ? (
+                      <rect x={340 + refW} y="20" width={Math.max(4, wbW)} height="16" rx="2" fill="var(--color-bad)" fillOpacity="0.45" />
+                    ) : null}
+                  </>
+                ) : null}
+                <text x="480" y="31" textAnchor="middle" fill="var(--color-fg)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">
+                  {cur.busBytes} Bytes Total
+                </text>
+              </svg>
+            );
+          })()}
         </div>
       </div>
 

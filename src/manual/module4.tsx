@@ -639,6 +639,19 @@ function Topic36() {
             ))}
           </svg>
         </DiagramFrame>
+        <DiagramFrame title="Stride-8B Parallel Dual Issue vs. Stride-64B Gather Bank-1 Collision Replay">
+          <svg viewBox="0 0 640 105" className="h-auto w-full" role="img" aria-label="Stride-64B bank conflict stall">
+            <rect x="20" y="16" width="290" height="72" rx="5" fill="var(--color-surface-2)" stroke="var(--color-good)" />
+            <text x="165" y="36" textAnchor="middle" fill="var(--color-good)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">Distinct Banks (0x1008 → B1, 0x1028 → B5)</text>
+            <text x="165" y="56" textAnchor="middle" fill="var(--color-fg)" fontSize="9" fontFamily="IBM Plex Mono, monospace">Cycle N: Port 0 + Port 1 retire 2 loads</text>
+            <text x="165" y="74" textAnchor="middle" fill="var(--color-good)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">2.0 Loads / Cycle Peak Bandwidth</text>
+
+            <rect x="330" y="16" width="290" height="72" rx="5" fill="var(--color-surface-2)" stroke="var(--color-bad)" />
+            <text x="475" y="36" textAnchor="middle" fill="var(--color-bad)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">Stride-64B Gather (0x1008 &amp; 0x1048 → B1)</text>
+            <text x="475" y="56" textAnchor="middle" fill="var(--color-fg)" fontSize="9" fontFamily="IBM Plex Mono, monospace">Cycle N: LD0 wins B1 · LD1 loses → Replay!</text>
+            <text x="475" y="74" textAnchor="middle" fill="var(--color-bad)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">Halves throughput to 1.0 Load / Cycle</text>
+          </svg>
+        </DiagramFrame>
       </Layer>
       <Layer n={6} title="Principal architect’s trade-off matrix">
         <Matrix
@@ -953,6 +966,24 @@ function Topic40() {
         <p>
           <strong>Worked Pipeline Impact:</strong> Evaluating 8 syndrome XOR trees on a 72-bit word adds ~120 ps. In L1D, computing ECC <em>before</em> forwarding to the ALU would add a cycle! Therefore, high-speed cores bypass data optimistically while checking ECC syndrome in parallel; if syndrome ≠ 0, hardware triggers a 1-cycle replay, runs the 72-bit decoder correction XOR, writes back the fixed word, and logs a corrected-error MCA bank entry.
         </p>
+        <DiagramFrame title="Zero-Cycle Speculative ECC Bypass + Parallel Syndrome Replay Pipe">
+          <svg viewBox="0 0 640 105" className="h-auto w-full" role="img" aria-label="Speculative ECC bypass and replay">
+            <rect x="20" y="20" width="160" height="62" rx="4" fill="var(--color-surface-2)" stroke="var(--color-good)" />
+            <text x="100" y="45" textAnchor="middle" fill="var(--color-good)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">C3: Spec 64b → ALU</text>
+            <text x="100" y="64" textAnchor="middle" fill="var(--color-muted)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">(0-cycle ECC latency)</text>
+
+            <rect x="210" y="20" width="180" height="62" rx="4" fill="var(--color-surface-2)" stroke="var(--color-accent)" />
+            <text x="300" y="45" textAnchor="middle" fill="var(--color-accent)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">C4∥: 8b Hsiao XOR</text>
+            <text x="300" y="64" textAnchor="middle" fill="var(--color-fg)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">Syndrome == 0 → Done</text>
+
+            <rect x="420" y="20" width="200" height="62" rx="4" fill="var(--color-bad)" fillOpacity="0.14" stroke="var(--color-bad)" />
+            <text x="520" y="45" textAnchor="middle" fill="var(--color-bad)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">Syndrome ≠ 0 → Replay</text>
+            <text x="520" y="64" textAnchor="middle" fill="var(--color-fg)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">Flip bad bit + Writeback + MCA</text>
+
+            <line x1="180" y1="51" x2="210" y2="51" stroke="var(--color-good)" strokeWidth="2" />
+            <line x1="390" y1="51" x2="420" y2="51" stroke="var(--color-bad)" strokeWidth="2" />
+          </svg>
+        </DiagramFrame>
       </Layer>
       <Layer n={5} title="Visual diagram or interactive simulator">
         <DiagramFrame title="Physical 4-Way Bit-Interleaving Defeating Multi-Bit Upsets (MBU)">

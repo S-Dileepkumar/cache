@@ -1,7 +1,7 @@
 import { r as __toESM } from "../_runtime.mjs";
 import { Wt as require_react, y as require_jsx_runtime } from "../_libs/@tanstack/react-router+[...].mjs";
-import { a as Moon, i as Search, o as Menu, r as Sun, t as X } from "../_libs/lucide-react.mjs";
-// node_modules/.nitro/vite/services/ssr/assets/routes-Dl8V3X8b.js
+import { a as Search, c as Menu, d as CircleCheck, f as ArrowRight, i as ShieldAlert, l as GraduationCap, o as RotateCcw, r as Sun, s as Moon, t as X, u as CircleX } from "../_libs/lucide-react.mjs";
+// node_modules/.nitro/vite/services/ssr/assets/routes-BYdfPL-R.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var t = (n, title, blurb) => ({
@@ -420,6 +420,7 @@ function SramLab() {
 	const [mode, setMode] = (0, import_react.useState)("read0");
 	const [step, setStep] = (0, import_react.useState)(0);
 	const [playing, setPlaying] = (0, import_react.useState)(false);
+	const [speed, setSpeed] = (0, import_react.useState)(1);
 	const samples = (0, import_react.useMemo)(() => buildWave(mode), [mode]);
 	const s = samples[step] ?? samples[0];
 	(0, import_react.useEffect)(() => {
@@ -432,9 +433,9 @@ function SramLab() {
 				}
 				return cur + 1;
 			});
-		}, 110);
+		}, Math.round(110 / speed));
 		return () => window.clearInterval(id);
-	}, [playing]);
+	}, [playing, speed]);
 	function setModeAndReset(next) {
 		setPlaying(false);
 		setMode(next);
@@ -482,16 +483,34 @@ function SramLab() {
 						className: "max-w-2xl text-sm text-muted",
 						children: "Teaching timebase, 10 ps/step, VDD = 0.75 V. A 3 nm L1 subarray is the same sequence squeezed into ~200–350 ps. Offset trip shown at 70 mV."
 					})
-				] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-					className: "font-mono text-xs text-muted",
-					children: [
-						"t = ",
-						s.ps,
-						" ps · step ",
-						step,
-						"/",
-						LAST
-					]
+				] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex flex-wrap items-center gap-2",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "flex items-center gap-1 rounded border border-border bg-bg p-0.5 font-mono text-[0.68rem]",
+						role: "group",
+						"aria-label": "Playback speed",
+						children: [
+							.25,
+							.5,
+							1,
+							2
+						].map((sp) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: () => setSpeed(sp),
+							className: `whitespace-nowrap rounded px-2 py-1 tabular-nums ${speed === sp ? "bg-accent text-accent-fg font-semibold" : "text-muted hover:text-fg"}`,
+							children: [sp, "×"]
+						}, sp))
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+						className: "font-mono text-xs text-muted tabular-nums",
+						children: [
+							"t = ",
+							s.ps,
+							" ps · step ",
+							step,
+							"/",
+							LAST
+						]
+					})]
 				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
@@ -2290,7 +2309,100 @@ function Topic5() {
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "DDR5-6400 timing, representative bin, not a specific SPD." }), " tCK = 1/3.2 GHz = 312.5 ps. Take CL = tRCD = tRP = 46 nCK. Each is 46 × 312.5 ps = 14.375 ns. A closed-page read to an idle bank pays tRCD + tCAS = 28.75 ns before the first beat, then the burst. If the bank must precharge first, add tRP: 43.1 ns of pure JEDEC delay, ~129 cycles at 3.0 GHz, before controller queueing, before the mesh hop, before fill-buffer return. A core that “sees 200 cycles to DRAM” is not broken; it is measuring the rest of the path. A core that sees 40 cycles is not hitting DRAM."] }),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Single-miss bandwidth." }), " 64 B / 60 ns ≈ 1.07 GB/s. The 51.2 GB/s headline requires about 51.2 / 1.07 ≈ 48 cache lines in flight across the whole channel, spread across banks so they do not serialize on tRC. One core with 12 MSHRs and a 200-cycle W supports λ = 12/200 = 0.06 misses/cycle. At 3 GHz that is 0.18 × 10⁹ misses/s × 64 B ≈ 11.5 GB/s, a quarter of one channel, and only if every MSHR stays full and every miss is to a free bank. This is the quantitative argument for memory-level parallelism, which later modules build hardware to create."] }),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "tRAS sketch." }), " tRAS must cover the restore. A typical tRAS is on the order of 2× tRCD or more (often ~32 ns class, bin-dependent). tRC = tRAS + tRP then sits near 45–50 ns. A bank can start a new random row only ~20 million times per second. At 64 B useful per activate (if you do not stream the open row) that bank contributes ~1.3 GB/s. Count the banks before you promise a bandwidth."] })
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "tRAS sketch." }), " tRAS must cover the restore. A typical tRAS is on the order of 2× tRCD or more (often ~32 ns class, bin-dependent). tRC = tRAS + tRP then sits near 45–50 ns. A bank can start a new random row only ~20 million times per second. At 64 B useful per activate (if you do not stream the open row) that bank contributes ~1.3 GB/s. Count the banks before you promise a bandwidth."] }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(DiagramFrame, {
+						title: "Roofline Model: Memory-Bound Slope (DDR5 vs. HBM3) & Little’s Law Knee",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+							viewBox: "0 0 640 155",
+							className: "h-auto w-full",
+							role: "img",
+							"aria-label": "Roofline model DDR5 vs HBM3",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+									x1: "64",
+									y1: "126",
+									x2: "600",
+									y2: "126",
+									stroke: "var(--color-border)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+									x1: "64",
+									y1: "18",
+									x2: "64",
+									y2: "126",
+									stroke: "var(--color-border)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+									x1: "64",
+									y1: "32",
+									x2: "585",
+									y2: "32",
+									stroke: "var(--color-border)",
+									strokeDasharray: "4 3"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+									x: "580",
+									y: "26",
+									textAnchor: "end",
+									fill: "var(--color-muted)",
+									fontSize: "9",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: "Peak Core Compute Ceiling"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("polyline", {
+									fill: "none",
+									stroke: "var(--color-bad)",
+									strokeWidth: "2.4",
+									points: "70,124 380,32 585,32"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+									cx: "380",
+									cy: "32",
+									r: "4",
+									fill: "var(--color-bad)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+									x: "380",
+									y: "48",
+									textAnchor: "middle",
+									fill: "var(--color-bad)",
+									fontSize: "9",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: "DDR5 Ridge (~32 FLOP/B)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("polyline", {
+									fill: "none",
+									stroke: "var(--color-good)",
+									strokeWidth: "2.4",
+									points: "70,124 195,32 585,32"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+									cx: "195",
+									cy: "32",
+									r: "4",
+									fill: "var(--color-good)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+									x: "195",
+									y: "48",
+									textAnchor: "middle",
+									fill: "var(--color-good)",
+									fontSize: "9",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: "HBM3 Ridge (~4 FLOP/B)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+									x: "330",
+									y: "144",
+									textAnchor: "middle",
+									fill: "var(--color-muted)",
+									fontSize: "9.5",
+									fontFamily: "IBM Plex Sans, sans-serif",
+									children: "Arithmetic Intensity (FLOP / DRAM Byte) — Caching & Tiling shift kernels rightward"
+								})
+							]
+						})
+					})
 				]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Layer, {
@@ -2462,6 +2574,110 @@ function Topic6() {
 									fill: i === 0 ? "var(--color-accent)" : "var(--color-surface-2)",
 									stroke: "var(--color-border)"
 								}, `b${i}`))
+							]
+						})
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(DiagramFrame, {
+						title: "Cache-Blocked 32×32 GEMM Tiles (24 KB Total Fit in 32 KB 8-Way L1D)",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+							viewBox: "0 0 640 120",
+							className: "h-auto w-full",
+							role: "img",
+							"aria-label": "GEMM cache blocking residency",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+									x: "20",
+									y: "20",
+									width: "600",
+									height: "82",
+									rx: "6",
+									fill: "var(--color-surface-2)",
+									stroke: "var(--color-border)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+									x: "34",
+									y: "38",
+									fill: "var(--color-accent)",
+									fontSize: "9.5",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: "32 KB 8-Way L1D Capacity Envelope (8 KB slack avoids conflict eviction)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+									x: "34",
+									y: "48",
+									width: "135",
+									height: "40",
+									rx: "4",
+									fill: "var(--color-trace-bl)",
+									fillOpacity: "0.22",
+									stroke: "var(--color-trace-bl)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+									x: "101",
+									y: "72",
+									textAnchor: "middle",
+									fill: "var(--color-fg)",
+									fontSize: "9.5",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: "A_tile (8 KB)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+									x: "179",
+									y: "48",
+									width: "135",
+									height: "40",
+									rx: "4",
+									fill: "var(--color-trace-blb)",
+									fillOpacity: "0.22",
+									stroke: "var(--color-trace-blb)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+									x: "246",
+									y: "72",
+									textAnchor: "middle",
+									fill: "var(--color-fg)",
+									fontSize: "9.5",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: "B_tile (8 KB)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+									x: "324",
+									y: "48",
+									width: "135",
+									height: "40",
+									rx: "4",
+									fill: "var(--color-good)",
+									fillOpacity: "0.22",
+									stroke: "var(--color-good)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+									x: "391",
+									y: "72",
+									textAnchor: "middle",
+									fill: "var(--color-good)",
+									fontSize: "9.5",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: "C_tile (8 KB)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+									x: "469",
+									y: "48",
+									width: "137",
+									height: "40",
+									rx: "4",
+									fill: "var(--color-bg)",
+									stroke: "var(--color-border)",
+									strokeDasharray: "4 3"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+									x: "537",
+									y: "72",
+									textAnchor: "middle",
+									fill: "var(--color-muted)",
+									fontSize: "9",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: "8 KB Margin + Stack"
+								})
 							]
 						})
 					}),
@@ -2789,7 +3005,10 @@ function AddrSlicerLab() {
 	const [ways, setWays] = (0, import_react.useState)(8);
 	const [stage, setStage] = (0, import_react.useState)(4);
 	const [playing, setPlaying] = (0, import_react.useState)(false);
+	const [speed, setSpeed] = (0, import_react.useState)(1);
 	const [hitWay, setHitWay] = (0, import_react.useState)(2);
+	const [pulseT, setPulseT] = (0, import_react.useState)(1);
+	const rafRef = (0, import_react.useRef)(null);
 	const addrVal = (0, import_react.useMemo)(() => {
 		const clean = hexInput.replace(/[^0-9a-fA-F]/g, "").slice(0, 10);
 		const parsed = Number.parseInt(clean || "0", 16);
@@ -2845,6 +3064,25 @@ function AddrSlicerLab() {
 		ways,
 		hitWay
 	]);
+	const triggerStage = (nextStage) => {
+		setStage(nextStage);
+		if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+		setPulseT(0);
+		const duration = Math.round(420 / speed);
+		const t0 = performance.now();
+		const tick = (now) => {
+			const p = Math.min(1, (now - t0) / duration);
+			setPulseT(p);
+			if (p < 1) rafRef.current = requestAnimationFrame(tick);
+			else rafRef.current = null;
+		};
+		rafRef.current = requestAnimationFrame(tick);
+	};
+	(0, import_react.useEffect)(() => {
+		return () => {
+			if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+		};
+	}, []);
 	(0, import_react.useEffect)(() => {
 		if (!playing) return;
 		const id = window.setInterval(() => {
@@ -2853,11 +3091,23 @@ function AddrSlicerLab() {
 					setPlaying(false);
 					return s;
 				}
-				return s + 1;
+				const nxt = s + 1;
+				if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+				setPulseT(0);
+				const duration = Math.round(420 / speed);
+				const t0 = performance.now();
+				const tick = (now) => {
+					const p = Math.min(1, (now - t0) / duration);
+					setPulseT(p);
+					if (p < 1) rafRef.current = requestAnimationFrame(tick);
+					else rafRef.current = null;
+				};
+				rafRef.current = requestAnimationFrame(tick);
+				return nxt;
 			});
-		}, 650);
+		}, Math.round(680 / speed));
 		return () => window.clearInterval(id);
-	}, [playing]);
+	}, [playing, speed]);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
 		id: "lab-slicer",
 		className: "scroll-mt-24 my-10 rounded-lg border border-accent/40 bg-surface",
@@ -2877,14 +3127,32 @@ function AddrSlicerLab() {
 						className: "max-w-2xl text-sm text-muted",
 						children: "40-bit physical address space. Adjust geometry, inspect the exact [Tag | Index | Offset] bit-slice, and step the lookup pipeline through parallel XOR comparators and way-select MUXing."
 					})
-				] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-					className: "font-mono text-xs text-muted",
-					children: [
-						"stage ",
-						stage,
-						"/4 · ",
-						STAGES[stage]?.name
-					]
+				] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex flex-wrap items-center gap-2",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "flex items-center gap-1 rounded border border-border bg-bg p-0.5 font-mono text-[0.68rem]",
+						role: "group",
+						"aria-label": "Playback speed",
+						children: [
+							.25,
+							.5,
+							1,
+							2
+						].map((sp) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: () => setSpeed(sp),
+							className: `whitespace-nowrap rounded px-2 py-1 tabular-nums ${speed === sp ? "bg-accent text-accent-fg font-semibold" : "text-muted hover:text-fg"}`,
+							children: [sp, "×"]
+						}, sp))
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+						className: "font-mono text-xs text-muted tabular-nums",
+						children: [
+							"stage ",
+							stage,
+							"/4 · ",
+							STAGES[stage]?.name
+						]
+					})]
 				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -3124,6 +3392,412 @@ function AddrSlicerLab() {
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "px-4 pb-4",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "rounded-md border border-border bg-bg p-3",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "mb-1.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[0.65rem] tracking-[0.14em] text-muted uppercase",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Animated Lookup Datapath (Decode → Parallel Tag/Data Read → XOR → MUX)" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "text-accent",
+							children: STAGES[stage]?.name
+						})]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+						viewBox: "0 0 640 148",
+						className: "h-auto w-full",
+						role: "img",
+						"aria-label": "Animated cache lookup datapath",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+								d: "M 104 42 L 154 42",
+								stroke: stage >= 1 ? "var(--color-accent)" : "var(--color-border)",
+								strokeWidth: stage >= 1 ? 2.4 : 1.2
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+								d: "M 104 74 L 154 74",
+								stroke: stage >= 1 ? "var(--color-trace-bl)" : "var(--color-border)",
+								strokeWidth: stage >= 1 ? 2.4 : 1.2
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+								d: "M 104 108 L 520 108",
+								stroke: stage >= 1 ? "var(--color-trace-blb)" : "var(--color-border)",
+								strokeWidth: stage >= 1 ? 2.2 : 1.2
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+								d: "M 274 74 L 314 74",
+								stroke: stage >= 2 ? "var(--color-trace-bl)" : "var(--color-border)",
+								strokeWidth: stage >= 2 ? 2.4 : 1.2
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+								d: "M 274 42 L 424 42",
+								stroke: stage >= 3 ? "var(--color-accent)" : "var(--color-border)",
+								strokeWidth: stage >= 3 ? 2.4 : 1.2
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+								d: "M 404 74 L 424 58",
+								stroke: stage >= 3 ? "var(--color-good)" : "var(--color-border)",
+								strokeWidth: stage >= 3 ? 2.4 : 1.2
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+								d: "M 510 56 L 542 78",
+								stroke: stage >= 4 ? geometry.isHit ? "var(--color-good)" : "var(--color-bad)" : "var(--color-border)",
+								strokeWidth: stage >= 4 ? 2.6 : 1.2
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "14",
+								y: "24",
+								width: "90",
+								height: "96",
+								rx: "5",
+								fill: "var(--color-surface-2)",
+								stroke: stage >= 1 ? "var(--color-accent)" : "var(--color-border)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+								x: "59",
+								y: "45",
+								textAnchor: "middle",
+								fill: "var(--color-accent)",
+								fontSize: "9.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: [
+									"Tag ",
+									geometry.tagBits,
+									"b"
+								]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "59",
+								y: "77",
+								textAnchor: "middle",
+								fill: "var(--color-trace-bl)",
+								fontSize: "9.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: ways === 0 ? "CAM" : `Idx #${geometry.setIndex}`
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+								x: "59",
+								y: "110",
+								textAnchor: "middle",
+								fill: "var(--color-trace-blb)",
+								fontSize: "9.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: [
+									"Off +",
+									geometry.blockOff,
+									"B"
+								]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "154",
+								y: "56",
+								width: "120",
+								height: "36",
+								rx: "5",
+								fill: "var(--color-surface-2)",
+								stroke: stage >= 2 ? "var(--color-trace-bl)" : "var(--color-border)",
+								strokeWidth: stage >= 2 ? 2 : 1.2
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "214",
+								y: "72",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "9.5",
+								fontWeight: "600",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: ways === 0 ? "CAM Broadcast" : "Row WL Decoder"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "214",
+								y: "85",
+								textAnchor: "middle",
+								fill: "var(--color-muted)",
+								fontSize: "8.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: stage >= 2 ? ways === 0 ? "All lines" : `WL[${geometry.setIndex}] = 1` : "Precharged"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "314",
+								y: "56",
+								width: "90",
+								height: "36",
+								rx: "5",
+								fill: "var(--color-surface-2)",
+								stroke: stage >= 2 ? "var(--color-good)" : "var(--color-border)",
+								strokeWidth: stage >= 2 ? 2 : 1.2
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "359",
+								y: "72",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "9.5",
+								fontWeight: "600",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "Tag + Data"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+								x: "359",
+								y: "85",
+								textAnchor: "middle",
+								fill: "var(--color-muted)",
+								fontSize: "8.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: [geometry.effectiveWays, "× Sense Amp"]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "424",
+								y: "26",
+								width: "86",
+								height: "46",
+								rx: "5",
+								fill: "var(--color-surface-2)",
+								stroke: stage >= 3 ? geometry.isHit ? "var(--color-good)" : "var(--color-bad)" : "var(--color-border)",
+								strokeWidth: stage >= 3 ? 2 : 1.2
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+								x: "467",
+								y: "46",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "9.5",
+								fontWeight: "600",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: [geometry.effectiveWays, "× XOR"]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "467",
+								y: "61",
+								textAnchor: "middle",
+								fill: stage >= 3 ? geometry.isHit ? "var(--color-good)" : "var(--color-bad)" : "var(--color-muted)",
+								fontSize: "8.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: stage >= 3 ? geometry.isHit ? `Way ${hitWay} ==` : "All ≠ 0" : "Pending"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "520",
+								y: "68",
+								width: "106",
+								height: "52",
+								rx: "5",
+								fill: "var(--color-surface-2)",
+								stroke: stage >= 4 ? geometry.isHit ? "var(--color-good)" : "var(--color-bad)" : "var(--color-border)",
+								strokeWidth: stage >= 4 ? 2 : 1.2
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "573",
+								y: "90",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "9.5",
+								fontWeight: "600",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "Way MUX + Rot"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "573",
+								y: "106",
+								textAnchor: "middle",
+								fill: stage >= 4 ? geometry.isHit ? "var(--color-good)" : "var(--color-bad)" : "var(--color-muted)",
+								fontSize: "8.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: stage >= 4 ? geometry.isHit ? `64b → PRF` : "→ MSHR Miss" : "Idle"
+							}),
+							pulseT < 1 && stage >= 1 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+								cx: stage === 1 ? 104 + 50 * pulseT : stage === 2 ? 214 + 145 * pulseT : stage === 3 ? 359 + 108 * pulseT : 467 + 106 * pulseT,
+								cy: stage <= 2 ? 74 : stage === 3 ? 49 : 94,
+								r: "5.5",
+								fill: stage >= 3 && !geometry.isHit ? "var(--color-bad)" : "var(--color-good)"
+							}) : null
+						]
+					})]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "mt-3 grid gap-3 lg:grid-cols-2",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "rounded-md border border-border bg-bg p-3",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "mb-1.5 flex items-center justify-between font-mono text-[0.65rem] tracking-[0.14em] text-muted uppercase",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [lineBytes, "-Byte Line Sub-Word MUX"] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+								className: "text-trace-blb",
+								children: [
+									"QWord #",
+									geometry.blockOff >> 3,
+									" · Byte +",
+									geometry.blockOff & 7
+								]
+							})]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+							viewBox: "0 0 320 74",
+							className: "h-auto w-full",
+							role: "img",
+							"aria-label": "Cache line sub-word extraction",
+							children: [Array.from({ length: lineBytes / 8 }, (_, qw) => {
+								const count = lineBytes / 8;
+								const w = (304 - (count - 1) * 3) / count;
+								const x = 8 + qw * (w + 3);
+								const selectedQw = geometry.blockOff >> 3 === qw;
+								const active = stage >= 4 && selectedQw && geometry.isHit;
+								return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", { children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+										x,
+										y: "10",
+										width: w,
+										height: "32",
+										rx: "3",
+										fill: active ? "var(--color-good)" : selectedQw ? "var(--color-trace-blb)" : "var(--color-surface-2)",
+										fillOpacity: active ? .25 : selectedQw ? .2 : 1,
+										stroke: active ? "var(--color-good)" : selectedQw ? "var(--color-trace-blb)" : "var(--color-border)",
+										strokeWidth: selectedQw ? 1.8 : 1
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+										x: x + w / 2,
+										y: "25",
+										textAnchor: "middle",
+										fill: "var(--color-fg)",
+										fontSize: count > 8 ? "7" : "8.5",
+										fontFamily: "IBM Plex Mono, monospace",
+										children: ["DW", qw]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+										x: x + w / 2,
+										y: "37",
+										textAnchor: "middle",
+										fill: "var(--color-muted)",
+										fontSize: count > 8 ? "6" : "7",
+										fontFamily: "IBM Plex Mono, monospace",
+										children: ["+", qw * 8]
+									})
+								] }, qw);
+							}), Array.from({ length: 8 }, (_, b) => {
+								const bx = 54 + b * 28;
+								const isByte = (geometry.blockOff & 7) === b;
+								return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+									x: bx,
+									y: "50",
+									width: "24",
+									height: "18",
+									rx: "2",
+									fill: isByte ? "var(--color-accent)" : "var(--color-surface-2)",
+									fillOpacity: isByte ? .28 : 1,
+									stroke: isByte ? "var(--color-accent)" : "var(--color-border)"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+									x: bx + 12,
+									y: "62",
+									textAnchor: "middle",
+									fill: isByte ? "var(--color-accent)" : "var(--color-muted)",
+									fontSize: "8",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: ["B", b]
+								})] }, b);
+							})]
+						})]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "rounded-md border border-border bg-bg p-3",
+						children: (() => {
+							const dataBitsPerLine = lineBytes * 8;
+							const eccBitsPerLine = lineBytes / 8 * 8 + 1;
+							const totalMeta = geometry.tagBits + eccBitsPerLine + 4;
+							const overheadPct = (totalMeta / (dataBitsPerLine + totalMeta) * 100).toFixed(1);
+							const dataW = Math.round(dataBitsPerLine / (dataBitsPerLine + totalMeta) * 296);
+							const tagW = Math.max(18, Math.round(geometry.tagBits / (dataBitsPerLine + totalMeta) * 296));
+							const metaW = Math.max(20, 296 - dataW - tagW);
+							return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "mb-1.5 flex items-center justify-between font-mono text-[0.65rem] tracking-[0.14em] text-muted uppercase",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "SRAM Macro Bit-Budget / Line" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									className: "text-accent",
+									children: [
+										"+",
+										overheadPct,
+										"% Meta (",
+										geometry.effectiveWays * geometry.tagBits,
+										" XORs)"
+									]
+								})]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+								viewBox: "0 0 320 74",
+								className: "h-auto w-full",
+								role: "img",
+								"aria-label": "SRAM overhead bit breakdown",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+										x: "12",
+										y: "14",
+										width: dataW,
+										height: "26",
+										rx: "3",
+										fill: "var(--color-trace-bl)",
+										fillOpacity: "0.24",
+										stroke: "var(--color-trace-bl)"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+										x: 12 + dataW / 2,
+										y: "31",
+										textAnchor: "middle",
+										fill: "var(--color-fg)",
+										fontSize: "9",
+										fontFamily: "IBM Plex Mono, monospace",
+										children: [
+											"Data ",
+											dataBitsPerLine,
+											"b"
+										]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+										x: 12 + dataW + 2,
+										y: "14",
+										width: tagW,
+										height: "26",
+										rx: "3",
+										fill: "var(--color-accent)",
+										fillOpacity: "0.28",
+										stroke: "var(--color-accent)"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+										x: 12 + dataW + 2 + tagW / 2,
+										y: "31",
+										textAnchor: "middle",
+										fill: "var(--color-accent)",
+										fontSize: "8",
+										fontFamily: "IBM Plex Mono, monospace",
+										children: [geometry.tagBits, "b"]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+										x: 12 + dataW + tagW + 4,
+										y: "14",
+										width: metaW,
+										height: "26",
+										rx: "3",
+										fill: "var(--color-good)",
+										fillOpacity: "0.24",
+										stroke: "var(--color-good)"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+										x: 12 + dataW + tagW + 4 + metaW / 2,
+										y: "31",
+										textAnchor: "middle",
+										fill: "var(--color-good)",
+										fontSize: "7.5",
+										fontFamily: "IBM Plex Mono, monospace",
+										children: "ECC+S"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+										x: "12",
+										y: "58",
+										fill: "var(--color-muted)",
+										fontSize: "8.5",
+										fontFamily: "IBM Plex Mono, monospace",
+										children: [
+											"Total Array: ",
+											(geometry.numSets * geometry.effectiveWays * (dataBitsPerLine + totalMeta) / 8192).toFixed(1),
+											" KB SRAM"
+										]
+									})
+								]
+							})] });
+						})()
+					})]
+				})]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "px-4 pb-4",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "mb-2 flex flex-wrap items-center justify-between gap-2",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 						className: "font-mono text-xs text-muted",
@@ -3241,7 +3915,7 @@ function AddrSlicerLab() {
 						className: "min-h-11 rounded-md border border-border bg-surface-2 px-4 text-sm text-fg",
 						onClick: () => {
 							setPlaying(false);
-							setStage(0);
+							triggerStage(0);
 						},
 						children: "Reset"
 					}),
@@ -3250,7 +3924,7 @@ function AddrSlicerLab() {
 						className: "min-h-11 rounded-md border border-border bg-surface-2 px-4 text-sm text-fg",
 						onClick: () => {
 							setPlaying(false);
-							setStage((s) => Math.min(4, s + 1));
+							triggerStage(Math.min(4, stage + 1));
 						},
 						children: "Step Forward"
 					}),
@@ -3258,7 +3932,7 @@ function AddrSlicerLab() {
 						type: "button",
 						className: "min-h-11 rounded-md bg-accent px-4 text-sm font-medium text-accent-fg",
 						onClick: () => {
-							if (stage >= 4) setStage(0);
+							if (stage >= 4) triggerStage(0);
 							setPlaying((p) => !p);
 						},
 						children: playing ? "Pause" : "Auto-Play"
@@ -4887,10 +5561,10 @@ function Topic14() {
 					". Every single iteration pays 2 L2 refills (128 B bus traffic) instead of 0 refills after cold start—inflating loop IPC by 5–10× worse than a 2-way cache of the exact same 32 KB size."
 				] })]
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Layer, {
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Layer, {
 				n: 5,
 				title: "Visual diagram or interactive simulator",
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DiagramFrame, {
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(DiagramFrame, {
 					title: "Direct-Mapped Zero-MUX Hit Path vs. Conflict Thrash",
 					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
 						viewBox: "0 0 640 125",
@@ -5004,7 +5678,89 @@ function Topic14() {
 							})
 						]
 					})
-				})
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DiagramFrame, {
+					title: "Stride-32 KB Conflict Relief: 1-Way Ping-Pong vs. 2-Way Set Coexistence",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+						viewBox: "0 0 640 112",
+						className: "h-auto w-full",
+						role: "img",
+						"aria-label": "1-way vs 2-way conflict elimination",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "20",
+								y: "18",
+								width: "280",
+								height: "76",
+								rx: "5",
+								fill: "var(--color-surface-2)",
+								stroke: "var(--color-bad)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "160",
+								y: "38",
+								textAnchor: "middle",
+								fill: "var(--color-bad)",
+								fontSize: "9.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "1-Way Set #64 (1 Slot)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "160",
+								y: "58",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "9",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "A[0x1000] evicts B[0x9000] every iter"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "160",
+								y: "76",
+								textAnchor: "middle",
+								fill: "var(--color-bad)",
+								fontSize: "8.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "100% Conflict Miss Rate"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "340",
+								y: "18",
+								width: "280",
+								height: "76",
+								rx: "5",
+								fill: "var(--color-surface-2)",
+								stroke: "var(--color-good)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "480",
+								y: "38",
+								textAnchor: "middle",
+								fill: "var(--color-good)",
+								fontSize: "9.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "2-Way Set #32 (Way 0 + Way 1)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "480",
+								y: "58",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "9",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "Way 0: A[0x1000] | Way 1: B[0x9000]"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "480",
+								y: "76",
+								textAnchor: "middle",
+								fill: "var(--color-good)",
+								fontSize: "8.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "0% Conflict Misses After Cold Fill"
+							})
+						]
+					})
+				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Layer, {
 				n: 6,
@@ -5535,10 +6291,10 @@ function Topic17() {
 					" with zero cycle penalty!"
 				] })]
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Layer, {
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Layer, {
 				n: 5,
 				title: "Visual diagram or interactive simulator",
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DiagramFrame, {
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(DiagramFrame, {
 					title: "Way Halting via 4-Bit Pre-Match Guard",
 					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
 						viewBox: "0 0 640 120",
@@ -5637,7 +6393,78 @@ function Topic17() {
 							})
 						]
 					})
-				})
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DiagramFrame, {
+					title: "Way Prediction: 1-Way Fast Hit (~90%) vs. Mispredict 2-Cycle Secondary Read",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+						viewBox: "0 0 640 110",
+						className: "h-auto w-full",
+						role: "img",
+						"aria-label": "Way prediction fast hit vs mispredict replay",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "20",
+								y: "18",
+								width: "290",
+								height: "34",
+								rx: "4",
+								fill: "var(--color-good)",
+								fillOpacity: "0.16",
+								stroke: "var(--color-good)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "165",
+								y: "39",
+								textAnchor: "middle",
+								fill: "var(--color-good)",
+								fontSize: "9.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "Pred Hit: Read Way k Only (1× E_data, 4 cyc)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "20",
+								y: "62",
+								width: "210",
+								height: "34",
+								rx: "4",
+								fill: "var(--color-bad)",
+								fillOpacity: "0.16",
+								stroke: "var(--color-bad)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "125",
+								y: "83",
+								textAnchor: "middle",
+								fill: "var(--color-bad)",
+								fontSize: "9",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "Pred Miss on Way k"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+								d: "M 230 79 L 270 79",
+								stroke: "var(--color-bad)",
+								strokeWidth: "2"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "270",
+								y: "62",
+								width: "340",
+								height: "34",
+								rx: "4",
+								fill: "var(--color-surface-2)",
+								stroke: "var(--color-accent)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "440",
+								y: "83",
+								textAnchor: "middle",
+								fill: "var(--color-accent)",
+								fontSize: "9.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "Squash → Re-read True Winning Way j (+2 cyc)"
+							})
+						]
+					})
+				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Layer, {
 				n: 6,
@@ -5827,6 +6654,7 @@ function PolicyEngineLab() {
 	const [writeMode, setWriteMode] = (0, import_react.useState)("WB_WA");
 	const [stepIdx, setStepIdx] = (0, import_react.useState)(0);
 	const [playing, setPlaying] = (0, import_react.useState)(false);
+	const [speed, setSpeed] = (0, import_react.useState)(1);
 	const ops = (0, import_react.useMemo)(() => parseTrace(traceText), [traceText]);
 	const snapshots = (0, import_react.useMemo)(() => {
 		const out = [makeEmpty()];
@@ -5849,9 +6677,13 @@ function PolicyEngineLab() {
 				}
 				return s + 1;
 			});
-		}, 650);
+		}, Math.round(650 / speed));
 		return () => window.clearInterval(id);
-	}, [playing, snapshots.length]);
+	}, [
+		playing,
+		snapshots.length,
+		speed
+	]);
 	const hitRate = cur.hits + cur.misses > 0 ? (cur.hits / (cur.hits + cur.misses) * 100).toFixed(1) : "0.0";
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
 		id: "lab-policy",
@@ -5872,14 +6704,32 @@ function PolicyEngineLab() {
 						className: "max-w-2xl text-sm text-muted",
 						children: "Single 4-way set, 64 B lines. Compare LRU, Tree-PLRU, FIFO, and SRRIP under Write-Back + Write-Allocate versus Write-Through + No-Write-Allocate."
 					})
-				] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-					className: "font-mono text-xs text-muted",
-					children: [
-						"access ",
-						clampedIdx,
-						"/",
-						ops.length
-					]
+				] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex flex-wrap items-center gap-2",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "flex items-center gap-1 rounded border border-border bg-bg p-0.5 font-mono text-[0.68rem]",
+						role: "group",
+						"aria-label": "Playback speed",
+						children: [
+							.25,
+							.5,
+							1,
+							2
+						].map((sp) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: () => setSpeed(sp),
+							className: `whitespace-nowrap rounded px-2 py-1 tabular-nums ${speed === sp ? "bg-accent text-accent-fg font-semibold" : "text-muted hover:text-fg"}`,
+							children: [sp, "×"]
+						}, sp))
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+						className: "font-mono text-xs text-muted tabular-nums",
+						children: [
+							"access ",
+							clampedIdx,
+							"/",
+							ops.length
+						]
+					})]
 				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -5997,130 +6847,378 @@ function PolicyEngineLab() {
 							})
 						]
 					}, idx))
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 					className: "rounded-md border border-border bg-bg p-3",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+					children: policy === "Tree-PLRU" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 						className: "font-mono text-[0.65rem] tracking-[0.14em] text-muted uppercase",
-						children: "Tree-PLRU Binary State (3 bits)"
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
-						viewBox: "0 0 240 125",
+						children: "Tree-PLRU Victim Pointer (3 bits)"
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", {
+						viewBox: "0 0 240 128",
 						className: "mt-2 h-auto w-full",
 						role: "img",
 						"aria-label": "Tree-PLRU state",
+						children: (() => {
+							const nextVictim = cur.plruBits[0] === 0 ? cur.plruBits[1] === 0 ? 0 : 1 : cur.plruBits[2] === 0 ? 2 : 3;
+							return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+									x1: "120",
+									y1: "26",
+									x2: "65",
+									y2: "62",
+									stroke: cur.plruBits[0] === 0 ? "var(--color-accent)" : "var(--color-border)",
+									strokeWidth: cur.plruBits[0] === 0 ? 2.6 : 1.2
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+									x1: "120",
+									y1: "26",
+									x2: "175",
+									y2: "62",
+									stroke: cur.plruBits[0] === 1 ? "var(--color-accent)" : "var(--color-border)",
+									strokeWidth: cur.plruBits[0] === 1 ? 2.6 : 1.2
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+									x1: "65",
+									y1: "62",
+									x2: "35",
+									y2: "98",
+									stroke: cur.plruBits[1] === 0 ? "var(--color-trace-bl)" : "var(--color-border)",
+									strokeWidth: cur.plruBits[1] === 0 ? 2.2 : 1.2
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+									x1: "65",
+									y1: "62",
+									x2: "95",
+									y2: "98",
+									stroke: cur.plruBits[1] === 1 ? "var(--color-trace-bl)" : "var(--color-border)",
+									strokeWidth: cur.plruBits[1] === 1 ? 2.2 : 1.2
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+									x1: "175",
+									y1: "62",
+									x2: "145",
+									y2: "98",
+									stroke: cur.plruBits[2] === 0 ? "var(--color-trace-bl)" : "var(--color-border)",
+									strokeWidth: cur.plruBits[2] === 0 ? 2.2 : 1.2
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+									x1: "175",
+									y1: "62",
+									x2: "205",
+									y2: "98",
+									stroke: cur.plruBits[2] === 1 ? "var(--color-trace-bl)" : "var(--color-border)",
+									strokeWidth: cur.plruBits[2] === 1 ? 2.2 : 1.2
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+									cx: "120",
+									cy: "24",
+									r: "13",
+									fill: "var(--color-surface-2)",
+									stroke: "var(--color-accent)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+									x: "120",
+									y: "28",
+									textAnchor: "middle",
+									fill: "var(--color-fg)",
+									fontSize: "10",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: ["b0=", cur.plruBits[0]]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+									cx: "65",
+									cy: "62",
+									r: "12",
+									fill: "var(--color-surface-2)",
+									stroke: "var(--color-border)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+									x: "65",
+									y: "66",
+									textAnchor: "middle",
+									fill: "var(--color-fg)",
+									fontSize: "10",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: ["b1=", cur.plruBits[1]]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+									cx: "175",
+									cy: "62",
+									r: "12",
+									fill: "var(--color-surface-2)",
+									stroke: "var(--color-border)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+									x: "175",
+									y: "66",
+									textAnchor: "middle",
+									fill: "var(--color-fg)",
+									fontSize: "10",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: ["b2=", cur.plruBits[2]]
+								}),
+								[
+									[
+										35,
+										"W0",
+										0
+									],
+									[
+										95,
+										"W1",
+										1
+									],
+									[
+										145,
+										"W2",
+										2
+									],
+									[
+										205,
+										"W3",
+										3
+									]
+								].map(([x, lbl, idx]) => {
+									const vic = Number(idx) === nextVictim;
+									return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+										x: Number(x) - 16,
+										y: "102",
+										width: "32",
+										height: "18",
+										rx: "3",
+										fill: vic ? "var(--color-bad)" : "var(--color-surface-2)",
+										fillOpacity: vic ? .2 : 1,
+										stroke: vic ? "var(--color-bad)" : "var(--color-border)"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+										x: Number(x),
+										y: "114",
+										textAnchor: "middle",
+										fill: vic ? "var(--color-bad)" : "var(--color-muted)",
+										fontSize: "9.5",
+										fontFamily: "IBM Plex Mono, monospace",
+										children: [lbl, vic ? "*" : ""]
+									})] }, String(lbl));
+								})
+							] });
+						})()
+					})] }) : policy === "SRRIP" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "font-mono text-[0.65rem] tracking-[0.14em] text-muted uppercase",
+						children: "SRRIP Prediction Ladder (Evict RRPV=3)"
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", {
+						viewBox: "0 0 240 128",
+						className: "mt-2 h-auto w-full",
+						role: "img",
+						"aria-label": "SRRIP RRPV ladder",
 						children: [
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
-								x1: "120",
-								y1: "26",
-								x2: "65",
-								y2: "62",
-								stroke: cur.plruBits[0] === 0 ? "var(--color-accent)" : "var(--color-border)",
-								strokeWidth: cur.plruBits[0] === 0 ? 2.5 : 1.2
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
-								x1: "120",
-								y1: "26",
-								x2: "175",
-								y2: "62",
-								stroke: cur.plruBits[0] === 1 ? "var(--color-accent)" : "var(--color-border)",
-								strokeWidth: cur.plruBits[0] === 1 ? 2.5 : 1.2
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
-								x1: "65",
-								y1: "62",
-								x2: "35",
-								y2: "98",
-								stroke: cur.plruBits[1] === 0 ? "var(--color-trace-bl)" : "var(--color-border)",
-								strokeWidth: cur.plruBits[1] === 0 ? 2.2 : 1.2
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
-								x1: "65",
-								y1: "62",
-								x2: "95",
-								y2: "98",
-								stroke: cur.plruBits[1] === 1 ? "var(--color-trace-bl)" : "var(--color-border)",
-								strokeWidth: cur.plruBits[1] === 1 ? 2.2 : 1.2
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
-								x1: "175",
-								y1: "62",
-								x2: "145",
-								y2: "98",
-								stroke: cur.plruBits[2] === 0 ? "var(--color-trace-bl)" : "var(--color-border)",
-								strokeWidth: cur.plruBits[2] === 0 ? 2.2 : 1.2
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
-								x1: "175",
-								y1: "62",
-								x2: "205",
-								y2: "98",
-								stroke: cur.plruBits[2] === 1 ? "var(--color-trace-bl)" : "var(--color-border)",
-								strokeWidth: cur.plruBits[2] === 1 ? 2.2 : 1.2
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
-								cx: "120",
-								cy: "24",
-								r: "13",
-								fill: "var(--color-surface-2)",
-								stroke: "var(--color-accent)"
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
-								x: "120",
-								y: "28",
-								textAnchor: "middle",
-								fill: "var(--color-fg)",
-								fontSize: "10",
-								fontFamily: "IBM Plex Mono, monospace",
-								children: ["b0=", cur.plruBits[0]]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
-								cx: "65",
-								cy: "62",
-								r: "12",
-								fill: "var(--color-surface-2)",
-								stroke: "var(--color-border)"
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
-								x: "65",
-								y: "66",
-								textAnchor: "middle",
-								fill: "var(--color-fg)",
-								fontSize: "10",
-								fontFamily: "IBM Plex Mono, monospace",
-								children: ["b1=", cur.plruBits[1]]
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
-								cx: "175",
-								cy: "62",
-								r: "12",
-								fill: "var(--color-surface-2)",
-								stroke: "var(--color-border)"
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
-								x: "175",
-								y: "66",
-								textAnchor: "middle",
-								fill: "var(--color-fg)",
-								fontSize: "10",
-								fontFamily: "IBM Plex Mono, monospace",
-								children: ["b2=", cur.plruBits[2]]
-							}),
-							[
-								[35, "W0"],
-								[95, "W1"],
-								[145, "W2"],
-								[205, "W3"]
-							].map(([x, lbl]) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
-								x: Number(x),
-								y: "116",
-								textAnchor: "middle",
-								fill: "var(--color-muted)",
-								fontSize: "10",
-								fontFamily: "IBM Plex Mono, monospace",
-								children: lbl
-							}, String(lbl)))
-						]
-					})]
+							0,
+							1,
+							2,
+							3
+						].map((idx) => {
+							const w = cur.ways[idx];
+							const barH = 16 + w.rrpv * 20;
+							const y = 100 - barH;
+							const col = w.rrpv >= 3 ? "var(--color-bad)" : w.rrpv === 0 ? "var(--color-good)" : "var(--color-trace-bl)";
+							return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", { children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+									x: 22 + idx * 54,
+									y,
+									width: "38",
+									height: barH,
+									rx: "4",
+									fill: col,
+									fillOpacity: "0.24",
+									stroke: col
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+									x: 41 + idx * 54,
+									y: y + 13,
+									textAnchor: "middle",
+									fill: col,
+									fontSize: "10",
+									fontWeight: "600",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: ["R=", w.rrpv]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+									x: 41 + idx * 54,
+									y: "116",
+									textAnchor: "middle",
+									fill: "var(--color-muted)",
+									fontSize: "9.5",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: ["W", idx]
+								})
+							] }, idx);
+						})
+					})] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+						className: "font-mono text-[0.65rem] tracking-[0.14em] text-muted uppercase",
+						children: [policy, " Age Order (Lowest Clk = Victim)"]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("svg", {
+						viewBox: "0 0 240 128",
+						className: "mt-2 h-auto w-full",
+						role: "img",
+						"aria-label": "LRU FIFO age order",
+						children: [...cur.ways].map((w, idx) => ({
+							...w,
+							idx
+						})).sort((a, b) => b.age - a.age).map((w, rank) => {
+							const y = 10 + rank * 28;
+							const isVic = rank === 3;
+							const col = isVic ? "var(--color-bad)" : rank === 0 ? "var(--color-good)" : "var(--color-trace-bl)";
+							return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", { children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+									x: "12",
+									y,
+									width: "216",
+									height: "22",
+									rx: "4",
+									fill: col,
+									fillOpacity: "0.16",
+									stroke: col
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+									x: "22",
+									y: y + 14.5,
+									fill: "var(--color-fg)",
+									fontSize: "9.5",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: [
+										rank === 0 ? "MRU" : isVic ? "VICTIM" : `#${rank + 1}`,
+										" · W",
+										w.idx,
+										" (",
+										w.tag !== null ? `0x${w.tag.toString(16).toUpperCase()}` : "EMP",
+										")"
+									]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+									x: "218",
+									y: y + 14.5,
+									textAnchor: "end",
+									fill: col,
+									fontSize: "9",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: ["t=", w.age]
+								})
+							] }, w.idx);
+						})
+					})] })
 				})]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "px-4 pb-3",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "rounded-md border border-border bg-bg p-3",
+					children: (() => {
+						const totalAcc = Math.max(1, cur.hits + cur.misses);
+						const hitW = Math.round(cur.hits / totalAcc * 280);
+						const refillBytes = cur.misses > 0 ? Math.max(0, cur.busBytes - cur.dirtyWritebacks * 64 - (writeMode === "WT_NWA" ? cur.hits * 0 : 0)) : 0;
+						const wbBytes = cur.dirtyWritebacks * 64;
+						const maxBus = Math.max(64, cur.busBytes);
+						const refW = Math.round(refillBytes / maxBus * 280);
+						const wbW = Math.round(wbBytes / maxBus * 280);
+						return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+							viewBox: "0 0 640 46",
+							className: "h-auto w-full",
+							role: "img",
+							"aria-label": "Hit rate and bus traffic telemetry bars",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+									x: "8",
+									y: "14",
+									fill: "var(--color-muted)",
+									fontSize: "8.5",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: [
+										"HIT / MISS RATIO (",
+										cur.hits,
+										"H / ",
+										cur.misses,
+										"M)"
+									]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+									x: "8",
+									y: "20",
+									width: "280",
+									height: "16",
+									rx: "3",
+									fill: "var(--color-bad)",
+									fillOpacity: "0.22",
+									stroke: "var(--color-bad)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+									x: "8",
+									y: "20",
+									width: hitW,
+									height: "16",
+									rx: "3",
+									fill: "var(--color-good)",
+									fillOpacity: "0.32",
+									stroke: "var(--color-good)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+									x: "148",
+									y: "31",
+									textAnchor: "middle",
+									fill: "var(--color-fg)",
+									fontSize: "8.5",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: [hitRate, "% Hits"]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+									x: "340",
+									y: "14",
+									fill: "var(--color-muted)",
+									fontSize: "8.5",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: [
+										"L2 BUS TRAFFIC (",
+										cur.busBytes,
+										" B = Refill/WT + ",
+										wbBytes,
+										" B Dirty WB)"
+									]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+									x: "340",
+									y: "20",
+									width: "280",
+									height: "16",
+									rx: "3",
+									fill: "var(--color-surface-2)",
+									stroke: "var(--color-border)"
+								}),
+								cur.busBytes > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+									x: "340",
+									y: "20",
+									width: Math.max(4, refW),
+									height: "16",
+									rx: "2",
+									fill: "var(--color-trace-bl)",
+									fillOpacity: "0.4"
+								}), wbBytes > 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+									x: 340 + refW,
+									y: "20",
+									width: Math.max(4, wbW),
+									height: "16",
+									rx: "2",
+									fill: "var(--color-bad)",
+									fillOpacity: "0.45"
+								}) : null] }) : null,
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+									x: "480",
+									y: "31",
+									textAnchor: "middle",
+									fill: "var(--color-fg)",
+									fontSize: "8.5",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: [cur.busBytes, " Bytes Total"]
+								})
+							]
+						});
+					})()
+				})
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 				className: "grid gap-3 px-4 pb-2 sm:grid-cols-2 lg:grid-cols-4",
@@ -7536,14 +8634,96 @@ function Topic23() {
 					" on a loop strictly larger than cache capacity!"
 				] })]
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Layer, {
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Layer, {
 				n: 5,
 				title: "Visual diagram or interactive simulator",
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [
 					"Step through the ",
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Replacement & Write-Policy Engine Lab" }),
 					" below to watch LRU, Tree-PLRU (with live 3-bit binary tree), FIFO, and SRRIP RRPV aging side-by-side on custom traces."
-				] })
+				] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DiagramFrame, {
+					title: "5-Line Cyclic Thrash (A, B, C, D, E in 4 Ways): True LRU 0% vs. SRRIP 60% Hit Rate",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+						viewBox: "0 0 640 116",
+						className: "h-auto w-full",
+						role: "img",
+						"aria-label": "SRRIP scan resistance comparison",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "20",
+								y: "16",
+								width: "285",
+								height: "82",
+								rx: "5",
+								fill: "var(--color-surface-2)",
+								stroke: "var(--color-bad)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "162",
+								y: "36",
+								textAnchor: "middle",
+								fill: "var(--color-bad)",
+								fontSize: "9.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "True LRU / Tree-PLRU (0% Hit Rate)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "162",
+								y: "56",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "9",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "E evicts A → A evicts B → B evicts C"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "162",
+								y: "76",
+								textAnchor: "middle",
+								fill: "var(--color-bad)",
+								fontSize: "8.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "Every access chases the evicted tail"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "335",
+								y: "16",
+								width: "285",
+								height: "82",
+								rx: "5",
+								fill: "var(--color-surface-2)",
+								stroke: "var(--color-good)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "477",
+								y: "36",
+								textAnchor: "middle",
+								fill: "var(--color-good)",
+								fontSize: "9.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "SRRIP / BRRIP (60% Hit Rate)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "477",
+								y: "56",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "9",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "A,B,C stay at RRPV=0 · D,E churn in W3"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "477",
+								y: "76",
+								textAnchor: "middle",
+								fill: "var(--color-good)",
+								fontSize: "8.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "Scan lines self-evict before touching hot ways"
+							})
+						]
+					})
+				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Layer, {
 				n: 6,
@@ -8854,56 +10034,155 @@ function Topic28() {
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Layer, {
 				n: 4,
 				title: "Mathematical formulation and worked silicon example",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Equation, {
-					label: "E.28 — Recursive & MLP-Adjusted AMAT",
-					expr: "AMAT_L1 = t_L1 + MR_L1 · (t_L2 + MR_L2 · (t_L3 + MR_L3 · t_DRAM)) / MLP",
-					note: "Note: Hit time t_L1 is paid on every access (hits + misses) in parallel lookup caches."
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Worked Silicon Example:" }),
-					" t",
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("sub", { children: "L1" }),
-					" = 4 cyc, MR",
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("sub", { children: "L1" }),
-					" = 5%; t",
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("sub", { children: "L2" }),
-					" = 14 cyc, MR",
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("sub", { children: "L2" }),
-					" = 25%; t",
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("sub", { children: "L3" }),
-					" = 42 cyc, MR",
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("sub", { children: "L3" }),
-					" = 30%; t",
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("sub", { children: "DRAM" }),
-					" = 160 cyc.",
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
-					"• AMAT",
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("sub", { children: "L3" }),
-					" = 42 + 0.30 × 160 = ",
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "90 cyc" }),
-					".",
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
-					"• AMAT",
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("sub", { children: "L2" }),
-					" = 14 + 0.25 × 90 = ",
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "36.5 cyc" }),
-					".",
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
-					"• ",
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Pointer Chase (MLP = 1):" }),
-					" AMAT",
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("sub", { children: "L1" }),
-					" = 4 + 0.05 × 36.5 = ",
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "5.825 cyc" }),
-					".",
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
-					"• ",
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Vector Loop (MLP = 4 on off-core misses):" }),
-					" AMAT",
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("sub", { children: "L1" }),
-					" = 4 + 0.05 × (14 + 0.25 × 90 / 4) = ",
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "4.98 cyc" }),
-					"."
-				] })]
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Equation, {
+						label: "E.28 — Recursive & MLP-Adjusted AMAT",
+						expr: "AMAT_L1 = t_L1 + MR_L1 · (t_L2 + MR_L2 · (t_L3 + MR_L3 · t_DRAM)) / MLP",
+						note: "Note: Hit time t_L1 is paid on every access (hits + misses) in parallel lookup caches."
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Worked Silicon Example:" }),
+						" t",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("sub", { children: "L1" }),
+						" = 4 cyc, MR",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("sub", { children: "L1" }),
+						" = 5%; t",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("sub", { children: "L2" }),
+						" = 14 cyc, MR",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("sub", { children: "L2" }),
+						" = 25%; t",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("sub", { children: "L3" }),
+						" = 42 cyc, MR",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("sub", { children: "L3" }),
+						" = 30%; t",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("sub", { children: "DRAM" }),
+						" = 160 cyc.",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+						"• AMAT",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("sub", { children: "L3" }),
+						" = 42 + 0.30 × 160 = ",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "90 cyc" }),
+						".",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+						"• AMAT",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("sub", { children: "L2" }),
+						" = 14 + 0.25 × 90 = ",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "36.5 cyc" }),
+						".",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+						"• ",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Pointer Chase (MLP = 1):" }),
+						" AMAT",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("sub", { children: "L1" }),
+						" = 4 + 0.05 × 36.5 = ",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "5.825 cyc" }),
+						".",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("br", {}),
+						"• ",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Vector Loop (MLP = 4 on off-core misses):" }),
+						" AMAT",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("sub", { children: "L1" }),
+						" = 4 + 0.05 × (14 + 0.25 × 90 / 4) = ",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "4.98 cyc" }),
+						"."
+					] }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(DiagramFrame, {
+						title: "Recursive AMAT Waterfall Attribution (5.825 Cycles Total at MLP=1)",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+							viewBox: "0 0 640 78",
+							className: "h-auto w-full",
+							role: "img",
+							"aria-label": "Recursive AMAT attribution bar",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+									x: "20",
+									y: "20",
+									width: "380",
+									height: "28",
+									rx: "3",
+									fill: "var(--color-good)",
+									fillOpacity: "0.26",
+									stroke: "var(--color-good)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+									x: "210",
+									y: "38",
+									textAnchor: "middle",
+									fill: "var(--color-fg)",
+									fontSize: "9.5",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: "L1 Hit Base: 4.00 cyc (68.7%)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+									x: "404",
+									y: "20",
+									width: "70",
+									height: "28",
+									rx: "3",
+									fill: "var(--color-trace-bl)",
+									fillOpacity: "0.28",
+									stroke: "var(--color-trace-bl)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+									x: "439",
+									y: "38",
+									textAnchor: "middle",
+									fill: "var(--color-fg)",
+									fontSize: "8.5",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: "L2: 0.70"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+									x: "478",
+									y: "20",
+									width: "60",
+									height: "28",
+									rx: "3",
+									fill: "var(--color-accent)",
+									fillOpacity: "0.28",
+									stroke: "var(--color-accent)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+									x: "508",
+									y: "38",
+									textAnchor: "middle",
+									fill: "var(--color-fg)",
+									fontSize: "8.5",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: "L3: 0.53"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+									x: "542",
+									y: "20",
+									width: "76",
+									height: "28",
+									rx: "3",
+									fill: "var(--color-bad)",
+									fillOpacity: "0.28",
+									stroke: "var(--color-bad)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+									x: "580",
+									y: "38",
+									textAnchor: "middle",
+									fill: "var(--color-bad)",
+									fontSize: "8.5",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: "DRAM: 0.60"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+									x: "320",
+									y: "66",
+									textAnchor: "middle",
+									fill: "var(--color-muted)",
+									fontSize: "9",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: "Only 0.375% global DRAM miss rate (0.05×0.25×0.30) contributes +0.60 cyc to every single load!"
+								})
+							]
+						})
+					})
+				]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Layer, {
 				n: 5,
@@ -9053,13 +10332,31 @@ function Topic28() {
 		]
 	});
 }
+var NODE_XY = {
+	rob: [68, 56],
+	agu: [176, 56],
+	l1d: [316, 56],
+	mshr: [316, 146],
+	l2: [536, 146],
+	sb: [316, 214],
+	mux: [536, 56]
+};
 var FRAMES = [
 	{
 		cycle: 0,
+		shortTag: "IDLE",
 		event: "Idle pipeline. Store Buffer holds one uncommitted store (ROB#11: ST 0x2000 [0xFF] = 0xCAFE_BABE).",
 		pipeOp: "—",
 		l1Status: "IDLE",
 		sbHit: false,
+		l2Active: false,
+		l1Active: false,
+		mshrActive: false,
+		sbActive: true,
+		muxActive: false,
+		l2Progress: 0,
+		activeWires: [],
+		packets: [],
 		mshrs: [{
 			id: 0,
 			valid: false,
@@ -9086,10 +10383,49 @@ var FRAMES = [
 	},
 	{
 		cycle: 1,
+		shortTag: "MISS ALLOC",
 		event: "ROB#12 issues LD 0x1000 (Line 0x1000). L1D tag compare misses → allocates MSHR #0 (Primary Miss, 4-cycle L2 latency).",
 		pipeOp: "ROB#12 LD 0x1000",
 		l1Status: "MISS → MSHR#0 ALLOC",
 		sbHit: false,
+		l2Active: true,
+		l1Active: true,
+		mshrActive: true,
+		sbActive: false,
+		muxActive: false,
+		l2Progress: .15,
+		activeWires: [
+			"rob-agu",
+			"agu-l1d",
+			"l1d-mshr",
+			"mshr-l2"
+		],
+		packets: [
+			{
+				id: "p1",
+				label: "LD 0x1000",
+				from: NODE_XY.rob,
+				to: NODE_XY.l1d,
+				color: "var(--color-trace-bl)",
+				phase: 0
+			},
+			{
+				id: "p2",
+				label: "Alloc MSHR#0",
+				from: NODE_XY.l1d,
+				to: NODE_XY.mshr,
+				color: "var(--color-bad)",
+				phase: 1
+			},
+			{
+				id: "p3",
+				label: "L2 RdLine",
+				from: NODE_XY.mshr,
+				to: NODE_XY.l2,
+				color: "var(--color-accent)",
+				phase: 1
+			}
+		],
 		mshrs: [{
 			id: 0,
 			valid: true,
@@ -9116,10 +10452,38 @@ var FRAMES = [
 	},
 	{
 		cycle: 2,
+		shortTag: "HIT-UNDER-MISS",
 		event: "Hit-Under-Miss! While MSHR#0 waits on L2, ROB#13 issues LD 0x3040. Non-blocking L1D tag array hits → completes immediately!",
 		pipeOp: "ROB#13 LD 0x3040",
 		l1Status: "HIT UNDER MISS",
 		sbHit: false,
+		l2Active: true,
+		l1Active: true,
+		mshrActive: true,
+		sbActive: false,
+		muxActive: true,
+		l2Progress: .4,
+		activeWires: [
+			"rob-agu",
+			"agu-l1d",
+			"l1d-mux",
+			"mshr-l2"
+		],
+		packets: [{
+			id: "p1",
+			label: "LD 0x3040",
+			from: NODE_XY.agu,
+			to: NODE_XY.l1d,
+			color: "var(--color-good)",
+			phase: 0
+		}, {
+			id: "p2",
+			label: "L1 Hit → PRF",
+			from: NODE_XY.l1d,
+			to: NODE_XY.mux,
+			color: "var(--color-good)",
+			phase: 1
+		}],
 		mshrs: [{
 			id: 0,
 			valid: true,
@@ -9146,10 +10510,37 @@ var FRAMES = [
 	},
 	{
 		cycle: 3,
+		shortTag: "COALESCE",
 		event: "Secondary Miss Coalescing! ROB#14 issues LD 0x1018 (same 64 B line 0x1000). MSHR CAM matches MSHR#0 — merges as sub-entry without issuing a duplicate L2 request!",
 		pipeOp: "ROB#14 LD 0x1018",
 		l1Status: "COALESCED → MSHR#0",
 		sbHit: false,
+		l2Active: true,
+		l1Active: true,
+		mshrActive: true,
+		sbActive: false,
+		muxActive: false,
+		l2Progress: .65,
+		activeWires: [
+			"rob-agu",
+			"agu-l1d",
+			"l1d-mshr"
+		],
+		packets: [{
+			id: "p1",
+			label: "LD 0x1018",
+			from: NODE_XY.agu,
+			to: NODE_XY.l1d,
+			color: "var(--color-trace-blb)",
+			phase: 0
+		}, {
+			id: "p2",
+			label: "CAM Hit → Merge",
+			from: NODE_XY.l1d,
+			to: NODE_XY.mshr,
+			color: "var(--color-trace-blb)",
+			phase: 1
+		}],
 		mshrs: [{
 			id: 0,
 			valid: true,
@@ -9176,10 +10567,37 @@ var FRAMES = [
 	},
 	{
 		cycle: 4,
+		shortTag: "SB FORWARD",
 		event: "Store-to-Load Forwarding! ROB#15 issues LD 0x2000 [mask 1111_0000]. L1D misses/stale, but Store Buffer CAM matches addr + superset byte-mask → forwards 0xCAFE_BABE directly!",
 		pipeOp: "ROB#15 LD 0x2000",
 		l1Status: "SB FORWARD HIT",
 		sbHit: true,
+		l2Active: true,
+		l1Active: false,
+		mshrActive: true,
+		sbActive: true,
+		muxActive: true,
+		l2Progress: .88,
+		activeWires: [
+			"rob-agu",
+			"agu-sb",
+			"sb-mux"
+		],
+		packets: [{
+			id: "p1",
+			label: "LD 0x2000",
+			from: NODE_XY.agu,
+			to: NODE_XY.sb,
+			color: "var(--color-accent)",
+			phase: 0
+		}, {
+			id: "p2",
+			label: "0xCAFE_BABE",
+			from: NODE_XY.sb,
+			to: NODE_XY.mux,
+			color: "var(--color-good)",
+			phase: 1
+		}],
 		mshrs: [{
 			id: 0,
 			valid: true,
@@ -9206,10 +10624,49 @@ var FRAMES = [
 	},
 	{
 		cycle: 5,
+		shortTag: "REFILL + DRAIN",
 		event: "L2 Line Fill returns 64 B for 0x1000! Critical-word bypass wakes ROB#12 and coalesced ROB#14 simultaneously; MSHR#0 retires; committed SB#0 drains to L1D.",
 		pipeOp: "REFILL 0x1000 + SB DRAIN",
 		l1Status: "REFILL COMPLETE",
 		sbHit: false,
+		l2Active: true,
+		l1Active: true,
+		mshrActive: true,
+		sbActive: true,
+		muxActive: true,
+		l2Progress: 1,
+		activeWires: [
+			"mshr-l2",
+			"mshr-mux",
+			"sb-l1d",
+			"l1d-mshr"
+		],
+		packets: [
+			{
+				id: "p1",
+				label: "64B Fill",
+				from: NODE_XY.l2,
+				to: NODE_XY.mshr,
+				color: "var(--color-good)",
+				phase: 0
+			},
+			{
+				id: "p2",
+				label: "Wake #12,#14",
+				from: NODE_XY.mshr,
+				to: NODE_XY.mux,
+				color: "var(--color-good)",
+				phase: 1
+			},
+			{
+				id: "p3",
+				label: "SB Drain",
+				from: NODE_XY.sb,
+				to: NODE_XY.l1d,
+				color: "var(--color-accent)",
+				phase: 1
+			}
+		],
 		mshrs: [{
 			id: 0,
 			valid: false,
@@ -9237,7 +10694,34 @@ var FRAMES = [
 function MshrPipelineLab() {
 	const [step, setStep] = (0, import_react.useState)(0);
 	const [playing, setPlaying] = (0, import_react.useState)(false);
+	const [speed, setSpeed] = (0, import_react.useState)(1);
+	const [animT, setAnimT] = (0, import_react.useState)(1);
+	const rafRef = (0, import_react.useRef)(null);
 	const cur = FRAMES[step] ?? FRAMES[0];
+	const triggerCycleAnim = (nextCycle) => {
+		setStep(nextCycle);
+		if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+		const frame = FRAMES[nextCycle];
+		if (!frame || frame.packets.length === 0) {
+			setAnimT(1);
+			return;
+		}
+		setAnimT(0);
+		const duration = Math.round(920 / speed);
+		const t0 = performance.now();
+		const tick = (now) => {
+			const p = Math.min(1, (now - t0) / duration);
+			setAnimT(p);
+			if (p < 1) rafRef.current = requestAnimationFrame(tick);
+			else rafRef.current = null;
+		};
+		rafRef.current = requestAnimationFrame(tick);
+	};
+	(0, import_react.useEffect)(() => {
+		return () => {
+			if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+		};
+	}, []);
 	(0, import_react.useEffect)(() => {
 		if (!playing) return;
 		const id = window.setInterval(() => {
@@ -9246,11 +10730,24 @@ function MshrPipelineLab() {
 					setPlaying(false);
 					return s;
 				}
-				return s + 1;
+				const nxt = s + 1;
+				if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+				setAnimT(0);
+				const duration = Math.round(920 / speed);
+				const t0 = performance.now();
+				const tick = (now) => {
+					const p = Math.min(1, (now - t0) / duration);
+					setAnimT(p);
+					if (p < 1) rafRef.current = requestAnimationFrame(tick);
+					else rafRef.current = null;
+				};
+				rafRef.current = requestAnimationFrame(tick);
+				return nxt;
 			});
-		}, 950);
+		}, Math.round(1250 / speed));
 		return () => window.clearInterval(id);
-	}, [playing]);
+	}, [playing, speed]);
+	const wireOn = (id) => cur.activeWires.includes(id);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
 		id: "lab-mshr",
 		className: "scroll-mt-24 my-10 rounded-lg border border-accent/40 bg-surface",
@@ -9268,16 +10765,36 @@ function MshrPipelineLab() {
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 						className: "max-w-2xl text-sm text-muted",
-						children: "Step through a 6-cycle out-of-order memory trace showing primary miss allocation, hit-under-miss, secondary miss coalescing, and byte-masked Store Buffer forwarding."
+						children: "Step through a 6-cycle out-of-order memory trace with live datapath packet animation: primary miss allocation, hit-under-miss, secondary miss coalescing, and byte-masked Store Buffer forwarding."
 					})
-				] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-					className: "font-mono text-xs text-muted",
-					children: [
-						"cycle ",
-						cur.cycle,
-						" / ",
-						FRAMES.length - 1
-					]
+				] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex flex-wrap items-center gap-2",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "flex items-center gap-1 rounded border border-border bg-bg p-0.5 font-mono text-[0.68rem]",
+						role: "group",
+						"aria-label": "Playback speed",
+						children: [
+							.25,
+							.5,
+							1,
+							2
+						].map((sp) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: () => setSpeed(sp),
+							className: `whitespace-nowrap rounded px-2 py-1 tabular-nums ${speed === sp ? "bg-accent text-accent-fg font-semibold" : "text-muted hover:text-fg"}`,
+							children: [sp, "×"]
+						}, sp))
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+						className: "font-mono text-xs text-muted",
+						children: [
+							"cycle ",
+							cur.cycle,
+							" / ",
+							FRAMES.length - 1,
+							" · ",
+							cur.shortTag
+						]
+					})]
 				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
@@ -9286,11 +10803,376 @@ function MshrPipelineLab() {
 					type: "button",
 					onClick: () => {
 						setPlaying(false);
-						setStep(f.cycle);
+						triggerCycleAnim(f.cycle);
 					},
-					className: `min-h-9 rounded border px-3 font-mono text-xs ${step === f.cycle ? "border-accent bg-accent text-accent-fg font-semibold" : "border-border bg-surface-2 text-fg"}`,
-					children: ["C", f.cycle]
+					className: `min-h-9 rounded border px-3 font-mono text-xs transition-colors ${step === f.cycle ? "border-accent bg-accent text-accent-fg font-semibold" : "border-border bg-surface-2 text-fg hover:border-accent"}`,
+					children: [
+						"C",
+						f.cycle,
+						" · ",
+						f.shortTag
+					]
 				}, f.cycle))
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "px-4 pt-4",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "rounded-md border border-border bg-bg p-3",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "mb-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[0.65rem] tracking-[0.14em] text-muted uppercase",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Animated Non-Blocking L1D / MSHR / Store-Buffer Datapath" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "text-accent",
+							children: cur.l1Status
+						})]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+						viewBox: "0 0 640 250",
+						className: "h-auto w-full",
+						role: "img",
+						"aria-label": "Animated MSHR and Store Buffer datapath",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("defs", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("marker", {
+								id: "mshr-arrow",
+								viewBox: "0 0 10 10",
+								refX: "8",
+								refY: "5",
+								markerWidth: "5",
+								markerHeight: "5",
+								orient: "auto-start-reverse",
+								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+									d: "M 0 1 L 10 5 L 0 9 z",
+									fill: "var(--color-muted)"
+								})
+							}) }),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+								x1: NODE_XY.rob[0] + 38,
+								y1: NODE_XY.rob[1],
+								x2: NODE_XY.agu[0] - 38,
+								y2: NODE_XY.agu[1],
+								stroke: wireOn("rob-agu") ? "var(--color-trace-bl)" : "var(--color-border)",
+								strokeWidth: wireOn("rob-agu") ? 2.8 : 1.4,
+								markerEnd: "url(#mshr-arrow)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+								x1: NODE_XY.agu[0] + 40,
+								y1: NODE_XY.agu[1],
+								x2: NODE_XY.l1d[0] - 66,
+								y2: NODE_XY.l1d[1],
+								stroke: wireOn("agu-l1d") ? "var(--color-trace-bl)" : "var(--color-border)",
+								strokeWidth: wireOn("agu-l1d") ? 2.8 : 1.4,
+								markerEnd: "url(#mshr-arrow)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+								d: `M ${NODE_XY.agu[0]} ${NODE_XY.agu[1] + 24} L ${NODE_XY.agu[0]} ${NODE_XY.sb[1]} L ${NODE_XY.sb[0] - 74} ${NODE_XY.sb[1]}`,
+								fill: "none",
+								stroke: wireOn("agu-sb") ? "var(--color-accent)" : "var(--color-border)",
+								strokeWidth: wireOn("agu-sb") ? 2.8 : 1.3,
+								markerEnd: "url(#mshr-arrow)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+								x1: NODE_XY.l1d[0],
+								y1: NODE_XY.l1d[1] + 24,
+								x2: NODE_XY.mshr[0],
+								y2: NODE_XY.mshr[1] - 26,
+								stroke: wireOn("l1d-mshr") ? "var(--color-bad)" : "var(--color-border)",
+								strokeWidth: wireOn("l1d-mshr") ? 2.6 : 1.3
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+								x1: NODE_XY.sb[0],
+								y1: NODE_XY.sb[1] - 24,
+								x2: NODE_XY.l1d[0],
+								y2: NODE_XY.l1d[1] + 24,
+								stroke: wireOn("sb-l1d") ? "var(--color-accent)" : "var(--color-border)",
+								strokeWidth: wireOn("sb-l1d") ? 2.4 : 1.1,
+								strokeDasharray: "4 3",
+								opacity: wireOn("sb-l1d") ? .95 : .25
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+								x1: NODE_XY.mshr[0] + 74,
+								y1: NODE_XY.mshr[1],
+								x2: NODE_XY.l2[0] - 58,
+								y2: NODE_XY.l2[1],
+								stroke: wireOn("mshr-l2") ? "var(--color-accent)" : "var(--color-border)",
+								strokeWidth: wireOn("mshr-l2") ? 2.8 : 1.4
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+								x1: NODE_XY.l1d[0] + 66,
+								y1: NODE_XY.l1d[1],
+								x2: NODE_XY.mux[0] - 58,
+								y2: NODE_XY.mux[1],
+								stroke: wireOn("l1d-mux") ? "var(--color-good)" : "var(--color-border)",
+								strokeWidth: wireOn("l1d-mux") ? 2.8 : 1.4
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+								d: `M ${NODE_XY.mshr[0] + 74} ${NODE_XY.mshr[1] - 10} L 435 ${NODE_XY.mshr[1] - 10} L 435 ${NODE_XY.mux[1] + 12} L ${NODE_XY.mux[0] - 58} ${NODE_XY.mux[1] + 12}`,
+								fill: "none",
+								stroke: wireOn("mshr-mux") ? "var(--color-good)" : "var(--color-border)",
+								strokeWidth: wireOn("mshr-mux") ? 2.8 : 1.2
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+								d: `M ${NODE_XY.sb[0] + 74} ${NODE_XY.sb[1]} L 462 ${NODE_XY.sb[1]} L 462 ${NODE_XY.mux[1] + 24} L ${NODE_XY.mux[0] - 20} ${NODE_XY.mux[1] + 24}`,
+								fill: "none",
+								stroke: wireOn("sb-mux") ? "var(--color-good)" : "var(--color-border)",
+								strokeWidth: wireOn("sb-mux") ? 2.8 : 1.2
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "26",
+								y: "30",
+								width: "84",
+								height: "52",
+								rx: "6",
+								fill: "var(--color-surface-2)",
+								stroke: "var(--color-trace-bl)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "68",
+								y: "52",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "11",
+								fontWeight: "600",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "ROB / LQ"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "68",
+								y: "68",
+								textAnchor: "middle",
+								fill: "var(--color-muted)",
+								fontSize: "9",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "OoO Issue"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "134",
+								y: "30",
+								width: "84",
+								height: "52",
+								rx: "6",
+								fill: "var(--color-surface-2)",
+								stroke: "var(--color-border)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "176",
+								y: "52",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "11",
+								fontWeight: "600",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "AGU"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "176",
+								y: "68",
+								textAnchor: "middle",
+								fill: "var(--color-muted)",
+								fontSize: "9",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "EA + Mask"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "250",
+								y: "30",
+								width: "132",
+								height: "52",
+								rx: "6",
+								fill: cur.l1Active ? "var(--color-surface)" : "var(--color-surface-2)",
+								stroke: cur.l1Status.includes("HIT") || cur.l1Status.includes("REFILL") ? "var(--color-good)" : cur.l1Active ? "var(--color-accent)" : "var(--color-border)",
+								strokeWidth: cur.l1Active ? 2 : 1.2
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "316",
+								y: "51",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "11",
+								fontWeight: "600",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "L1D Tag & Data"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "316",
+								y: "68",
+								textAnchor: "middle",
+								fill: "var(--color-muted)",
+								fontSize: "9",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: cur.l1Status
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "242",
+								y: "118",
+								width: "148",
+								height: "56",
+								rx: "6",
+								fill: "var(--color-surface-2)",
+								stroke: cur.mshrActive ? "var(--color-trace-bl)" : "var(--color-border)",
+								strokeWidth: cur.mshrActive ? 2 : 1.2
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "316",
+								y: "139",
+								textAnchor: "middle",
+								fill: "var(--color-trace-bl)",
+								fontSize: "10.5",
+								fontWeight: "600",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "MSHR CAM + LFB"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "316",
+								y: "154",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "9",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: cur.mshrs[0].valid ? `#0:${cur.mshrs[0].lineAddr} (${cur.mshrs[0].coalesced.length ? "1+1 coal." : "1 pri."})` : cur.cycle === 5 ? "Refill Wakeup → Free" : "2 Slots Free"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "256",
+								y: "162",
+								width: "120",
+								height: "5",
+								rx: "2.5",
+								fill: "var(--color-bg)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "256",
+								y: "162",
+								width: Math.round(120 * cur.l2Progress),
+								height: "5",
+								rx: "2.5",
+								fill: cur.l2Progress >= 1 ? "var(--color-good)" : "var(--color-accent)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "478",
+								y: "118",
+								width: "120",
+								height: "56",
+								rx: "6",
+								fill: "var(--color-surface-2)",
+								stroke: cur.l2Active ? "var(--color-accent)" : "var(--color-border)",
+								strokeWidth: cur.l2Active ? 2 : 1.2
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "538",
+								y: "140",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "11",
+								fontWeight: "600",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "L2 / Coherent Bus"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "538",
+								y: "157",
+								textAnchor: "middle",
+								fill: "var(--color-accent)",
+								fontSize: "9",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: cur.mshrs[0].valid ? `In-Flight (${cur.mshrs[0].remainingCycles} cyc)` : cur.cycle === 5 ? "64B Beat Returned" : "Idle"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "242",
+								y: "190",
+								width: "148",
+								height: "48",
+								rx: "6",
+								fill: cur.sbHit ? "var(--color-surface)" : "var(--color-surface-2)",
+								stroke: cur.sbHit ? "var(--color-good)" : cur.sbActive ? "var(--color-accent)" : "var(--color-border)",
+								strokeWidth: cur.sbHit ? 2.2 : 1.2
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "316",
+								y: "210",
+								textAnchor: "middle",
+								fill: "var(--color-accent)",
+								fontSize: "10.5",
+								fontWeight: "600",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "Store Buffer CAM"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "316",
+								y: "226",
+								textAnchor: "middle",
+								fill: "var(--color-muted)",
+								fontSize: "9",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: cur.sb.length ? `SB#0 ${cur.sb[0].addr} [${cur.sb[0].byteMask.slice(0, 4)}]` : "Drained to L1D"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "478",
+								y: "30",
+								width: "120",
+								height: "52",
+								rx: "6",
+								fill: "var(--color-surface-2)",
+								stroke: cur.muxActive ? "var(--color-good)" : "var(--color-border)",
+								strokeWidth: cur.muxActive ? 2.2 : 1.2
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "538",
+								y: "51",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "10.5",
+								fontWeight: "600",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "Bypass MUX → PRF"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+								x: "538",
+								y: "67",
+								textAnchor: "middle",
+								fill: "var(--color-good)",
+								fontSize: "9",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: [cur.completed.length, " Completed"]
+							}),
+							animT < 1 && cur.packets.map((pkt) => {
+								const startT = pkt.phase === 0 ? 0 : .45;
+								const endT = pkt.phase === 0 ? .52 : 1;
+								if (animT < startT || animT > endT) return null;
+								const u = (animT - startT) / (endT - startT);
+								const ease = u * (2 - u);
+								const px = pkt.from[0] + (pkt.to[0] - pkt.from[0]) * ease;
+								const py = pkt.from[1] + (pkt.to[1] - pkt.from[1]) * ease;
+								return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", {
+									transform: `translate(${px}, ${py})`,
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+											r: "11",
+											fill: pkt.color,
+											opacity: "0.22"
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+											x: "-42",
+											y: "-11",
+											width: "84",
+											height: "22",
+											rx: "11",
+											fill: "var(--color-surface)",
+											stroke: pkt.color,
+											strokeWidth: "2"
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+											x: "0",
+											y: "3.5",
+											textAnchor: "middle",
+											fill: pkt.color,
+											fontSize: "8.5",
+											fontWeight: "700",
+											fontFamily: "IBM Plex Mono, monospace",
+											children: pkt.label
+										})
+									]
+								}, pkt.id);
+							})
+						]
+					})]
+				})
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "grid gap-4 p-4 lg:grid-cols-2",
@@ -9302,7 +11184,7 @@ function MshrPipelineLab() {
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 						className: "mt-2 space-y-2",
 						children: cur.mshrs.map((m) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: `rounded border px-3 py-2 font-mono text-xs ${m.valid ? "border-trace-bl bg-surface-2" : "border-border opacity-60"}`,
+							className: `rounded border px-3 py-2 font-mono text-xs transition-colors ${m.valid ? "border-trace-bl bg-surface-2" : "border-border opacity-60"}`,
 							children: [
 								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 									className: "flex justify-between",
@@ -9357,7 +11239,7 @@ function MshrPipelineLab() {
 						}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 							className: "mt-2 space-y-2",
 							children: cur.sb.map((s) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: `rounded border px-3 py-2 font-mono text-xs ${cur.sbHit ? "border-good bg-good/10" : "border-border bg-surface-2"}`,
+								className: `rounded border px-3 py-2 font-mono text-xs transition-colors ${cur.sbHit ? "border-good bg-good/10" : "border-border bg-surface-2"}`,
 								children: [
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 										className: "flex justify-between",
@@ -9438,7 +11320,7 @@ function MshrPipelineLab() {
 						className: "min-h-11 rounded-md border border-border bg-surface-2 px-4 text-sm text-fg",
 						onClick: () => {
 							setPlaying(false);
-							setStep(0);
+							triggerCycleAnim(0);
 						},
 						children: "Reset"
 					}),
@@ -9447,7 +11329,7 @@ function MshrPipelineLab() {
 						className: "min-h-11 rounded-md border border-border bg-surface-2 px-4 text-sm text-fg",
 						onClick: () => {
 							setPlaying(false);
-							setStep((n) => Math.min(FRAMES.length - 1, n + 1));
+							triggerCycleAnim(Math.min(FRAMES.length - 1, step + 1));
 						},
 						children: "Step Forward"
 					}),
@@ -9455,7 +11337,7 @@ function MshrPipelineLab() {
 						type: "button",
 						className: "min-h-11 rounded-md bg-accent px-4 text-sm font-medium text-accent-fg",
 						onClick: () => {
-							if (step >= FRAMES.length - 1) setStep(0);
+							if (step >= FRAMES.length - 1) triggerCycleAnim(0);
 							setPlaying((p) => !p);
 						},
 						children: playing ? "Pause" : "Auto-Play"
@@ -11336,10 +13218,10 @@ function Topic36() {
 					"• 16-bank 1R1W 6T SRAM: ~1.18× area (periphery/routing overhead) → saves ~36% L1D core area while delivering 2.8+ ops/cycle average throughput."
 				] })]
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Layer, {
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Layer, {
 				n: 5,
 				title: "Visual diagram or interactive simulator",
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DiagramFrame, {
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(DiagramFrame, {
 					title: "8-Bank Interleaved L1D Crossbar (PA[5:3])",
 					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
 						viewBox: "0 0 640 120",
@@ -11430,7 +13312,89 @@ function Topic36() {
 							})] }, b))
 						]
 					})
-				})
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DiagramFrame, {
+					title: "Stride-8B Parallel Dual Issue vs. Stride-64B Gather Bank-1 Collision Replay",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+						viewBox: "0 0 640 105",
+						className: "h-auto w-full",
+						role: "img",
+						"aria-label": "Stride-64B bank conflict stall",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "20",
+								y: "16",
+								width: "290",
+								height: "72",
+								rx: "5",
+								fill: "var(--color-surface-2)",
+								stroke: "var(--color-good)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "165",
+								y: "36",
+								textAnchor: "middle",
+								fill: "var(--color-good)",
+								fontSize: "9.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "Distinct Banks (0x1008 → B1, 0x1028 → B5)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "165",
+								y: "56",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "9",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "Cycle N: Port 0 + Port 1 retire 2 loads"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "165",
+								y: "74",
+								textAnchor: "middle",
+								fill: "var(--color-good)",
+								fontSize: "8.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "2.0 Loads / Cycle Peak Bandwidth"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "330",
+								y: "16",
+								width: "290",
+								height: "72",
+								rx: "5",
+								fill: "var(--color-surface-2)",
+								stroke: "var(--color-bad)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "475",
+								y: "36",
+								textAnchor: "middle",
+								fill: "var(--color-bad)",
+								fontSize: "9.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "Stride-64B Gather (0x1008 & 0x1048 → B1)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "475",
+								y: "56",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "9",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "Cycle N: LD0 wins B1 · LD1 loses → Replay!"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "475",
+								y: "74",
+								textAnchor: "middle",
+								fill: "var(--color-bad)",
+								fontSize: "8.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "Halves throughput to 1.0 Load / Cycle"
+							})
+						]
+					})
+				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Layer, {
 				n: 6,
@@ -12390,16 +14354,128 @@ function Topic40() {
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Layer, {
 				n: 4,
 				title: "Mathematical formulation and worked silicon example",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Equation, {
-					label: "E.40 — Hamming / Hsiao SECDED Check-Bit Floor",
-					expr: "2^r ≥ k + r + 1   (SEC)   + 1 overall parity bit (DED)",
-					note: "For k = 64 data bits: r = 7 gives 128 ≥ 72, plus 1 DED parity bit = 8 check bits → (72, 64) SECDED (12.5% overhead)."
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Worked Pipeline Impact:" }),
-					" Evaluating 8 syndrome XOR trees on a 72-bit word adds ~120 ps. In L1D, computing ECC ",
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("em", { children: "before" }),
-					" forwarding to the ALU would add a cycle! Therefore, high-speed cores bypass data optimistically while checking ECC syndrome in parallel; if syndrome ≠ 0, hardware triggers a 1-cycle replay, runs the 72-bit decoder correction XOR, writes back the fixed word, and logs a corrected-error MCA bank entry."
-				] })]
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Equation, {
+						label: "E.40 — Hamming / Hsiao SECDED Check-Bit Floor",
+						expr: "2^r ≥ k + r + 1   (SEC)   + 1 overall parity bit (DED)",
+						note: "For k = 64 data bits: r = 7 gives 128 ≥ 72, plus 1 DED parity bit = 8 check bits → (72, 64) SECDED (12.5% overhead)."
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", { children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", { children: "Worked Pipeline Impact:" }),
+						" Evaluating 8 syndrome XOR trees on a 72-bit word adds ~120 ps. In L1D, computing ECC ",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("em", { children: "before" }),
+						" forwarding to the ALU would add a cycle! Therefore, high-speed cores bypass data optimistically while checking ECC syndrome in parallel; if syndrome ≠ 0, hardware triggers a 1-cycle replay, runs the 72-bit decoder correction XOR, writes back the fixed word, and logs a corrected-error MCA bank entry."
+					] }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(DiagramFrame, {
+						title: "Zero-Cycle Speculative ECC Bypass + Parallel Syndrome Replay Pipe",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+							viewBox: "0 0 640 105",
+							className: "h-auto w-full",
+							role: "img",
+							"aria-label": "Speculative ECC bypass and replay",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+									x: "20",
+									y: "20",
+									width: "160",
+									height: "62",
+									rx: "4",
+									fill: "var(--color-surface-2)",
+									stroke: "var(--color-good)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+									x: "100",
+									y: "45",
+									textAnchor: "middle",
+									fill: "var(--color-good)",
+									fontSize: "9.5",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: "C3: Spec 64b → ALU"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+									x: "100",
+									y: "64",
+									textAnchor: "middle",
+									fill: "var(--color-muted)",
+									fontSize: "8.5",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: "(0-cycle ECC latency)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+									x: "210",
+									y: "20",
+									width: "180",
+									height: "62",
+									rx: "4",
+									fill: "var(--color-surface-2)",
+									stroke: "var(--color-accent)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+									x: "300",
+									y: "45",
+									textAnchor: "middle",
+									fill: "var(--color-accent)",
+									fontSize: "9.5",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: "C4∥: 8b Hsiao XOR"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+									x: "300",
+									y: "64",
+									textAnchor: "middle",
+									fill: "var(--color-fg)",
+									fontSize: "8.5",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: "Syndrome == 0 → Done"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+									x: "420",
+									y: "20",
+									width: "200",
+									height: "62",
+									rx: "4",
+									fill: "var(--color-bad)",
+									fillOpacity: "0.14",
+									stroke: "var(--color-bad)"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+									x: "520",
+									y: "45",
+									textAnchor: "middle",
+									fill: "var(--color-bad)",
+									fontSize: "9.5",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: "Syndrome ≠ 0 → Replay"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+									x: "520",
+									y: "64",
+									textAnchor: "middle",
+									fill: "var(--color-fg)",
+									fontSize: "8.5",
+									fontFamily: "IBM Plex Mono, monospace",
+									children: "Flip bad bit + Writeback + MCA"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+									x1: "180",
+									y1: "51",
+									x2: "210",
+									y2: "51",
+									stroke: "var(--color-good)",
+									strokeWidth: "2"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+									x1: "390",
+									y1: "51",
+									x2: "420",
+									y2: "51",
+									stroke: "var(--color-bad)",
+									strokeWidth: "2"
+								})
+							]
+						})
+					})
+				]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Layer, {
 				n: 5,
@@ -12769,6 +14845,32 @@ var STATE_TONE = {
 	S: "border-trace-bl bg-trace-bl/15 text-trace-bl",
 	I: "border-border bg-bg text-muted"
 };
+var NODE_POS = {
+	0: {
+		x: 108,
+		y: 46
+	},
+	1: {
+		x: 532,
+		y: 46
+	},
+	2: {
+		x: 108,
+		y: 186
+	},
+	3: {
+		x: 532,
+		y: 186
+	},
+	HN: {
+		x: 320,
+		y: 116
+	},
+	DRAM: {
+		x: 320,
+		y: 212
+	}
+};
 function initCoherence() {
 	return {
 		step: 0,
@@ -12803,19 +14905,17 @@ function initCoherence() {
 		hnState: "UNCACHED",
 		hnOwner: null,
 		sfHit: false,
-		flit: "IDLE — Line 0x4000 clean in SN-F DRAM; Snoop Filter empty (0 sharers)",
+		flit: "IDLE — Line 0x4000 clean in SN-F DRAM; Snoop Filter empty (0b0000)",
 		pingPongs: 0,
 		invalidations: 0,
 		dramWritebacks: 0,
 		totalHops: 0,
-		note: "Select a coherence protocol (MOESI / MESI / MESIF) and workload scenario, then step through or click any Core Read / Write.",
-		links: {
-			reqCore: null,
-			snpCores: [],
-			datFrom: null,
-			datTo: null,
-			vc: "IDLE"
-		},
+		totalCycles: 0,
+		localHitCycles: 0,
+		stallCycles: 0,
+		lastModifiedField: null,
+		lastEdge: "IDLE",
+		note: "Choose a protocol (MOESI / MESI / MESIF) and workload, then press Auto-Play, Step Forward, or click any Core Read/Write to watch live CHI flit animation.",
 		trace: []
 	};
 }
@@ -12844,40 +14944,49 @@ function deriveHnState(cores) {
 		hnOwner: null
 	};
 }
-function applyCoherenceOp(prev, coreIdx, op, field, protocol) {
+function computeCoherenceTransition(prev, coreIdx, op, field, protocol, isRfoRaceStep = false) {
 	const cores = prev.cores.map((c) => ({
 		...c,
-		transient: null
+		transient: null,
+		lastOp: void 0
 	}));
-	let { memA, memB, pingPongs, invalidations, dramWritebacks, totalHops } = prev;
+	let { memA, memB, pingPongs, invalidations, dramWritebacks, totalHops, totalCycles, localHitCycles, stallCycles } = prev;
 	const me = cores[coreIdx];
 	const oldState = me.state;
 	const step = prev.step + 1;
 	const fieldLabel = field === "A" ? "x (+0x00)" : "y (+0x04)";
 	if (op === "R") {
 		if (me.state !== "I") {
-			const flit = `C${coreIdx} L1D READ HIT (${me.state}) — 0 NoC flits`;
+			const cycles = 4;
+			totalCycles += cycles;
+			localHitCycles += cycles;
+			me.lastOp = `L1D Read Hit (${me.state})`;
 			return {
-				...prev,
-				step,
-				cores,
-				flit,
-				note: `Core ${coreIdx} reads ${fieldLabel} locally in state ${me.state}. Snoop Filter untouched.`,
-				links: {
-					reqCore: null,
-					snpCores: [],
-					datFrom: null,
-					datTo: null,
-					vc: "IDLE"
-				},
-				trace: [{
+				next: {
+					...prev,
 					step,
-					actor: `C${coreIdx} Read ${field === "A" ? "x" : "y"}`,
-					transition: `${oldState} → ${me.state}`,
-					flits: "Local Hit (0 flits)",
-					hops: 0,
-					dramBytes: 0
-				}, ...prev.trace.slice(0, 9)]
+					cores,
+					totalCycles,
+					localHitCycles,
+					lastEdge: `${me.state}→${me.state}`,
+					flit: `C${coreIdx} L1D READ HIT (${me.state}) — 4 cyc · 0 NoC flits`,
+					note: `Core ${coreIdx} reads ${fieldLabel} locally in state ${me.state} (4-cycle L1D hit, zero interconnect traffic).`,
+					trace: [{
+						step,
+						actor: `C${coreIdx} Rd ${field === "A" ? "x" : "y"}`,
+						transition: `${oldState} → ${me.state}`,
+						flits: "Local Hit (0 flits)",
+						hops: 0,
+						cycles,
+						dramBytes: 0
+					}, ...prev.trace.slice(0, 11)]
+				},
+				anim: {
+					phases: [],
+					targetCore: coreIdx,
+					highlightEdge: `${me.state}→${me.state}`,
+					pocqLockedDuringPhases: false
+				}
 			};
 		}
 		const ownerIdx = cores.findIndex((c, i) => i !== coreIdx && (c.state === "M" || c.state === "O" || c.state === "E" || c.state === "F"));
@@ -12887,13 +14996,41 @@ function applyCoherenceOp(prev, coreIdx, op, field, protocol) {
 			let flit = "";
 			let note = "";
 			let hops = 3;
+			let cycles = 36;
 			let dramBytes = 0;
+			const phases = [[{
+				vc: "REQ",
+				label: "ReadShared",
+				from: coreIdx,
+				to: "HN",
+				color: "var(--color-trace-bl)"
+			}], [{
+				vc: "SNP",
+				label: "SnpSharedFwd",
+				from: "HN",
+				to: ownerIdx,
+				color: "var(--color-bad)"
+			}]];
 			if (wasDirty) {
 				if (protocol === "MOESI") {
 					owner.state = "O";
 					me.state = "S";
-					flit = `REQ:ReadShared(C${coreIdx}→HN) → SNP:SnpSharedFwd(HN→C${ownerIdx}) → DAT:CompData_S(C${ownerIdx}→C${coreIdx}) [C${ownerIdx}: M→O]`;
-					note = `MOESI dirty sharing: Core ${ownerIdx} downgrades M → O and forwards dirty line cache-to-cache (DCT) to Core ${coreIdx} (S). Zero DRAM writeback!`;
+					phases.push([{
+						vc: "DAT",
+						label: "CompData_S (DCT)",
+						from: ownerIdx,
+						to: coreIdx,
+						color: "var(--color-good)"
+					}]);
+					phases.push([{
+						vc: "RSP",
+						label: "CompAck",
+						from: coreIdx,
+						to: "HN",
+						color: "var(--color-accent)"
+					}]);
+					flit = `REQ:ReadShared(C${coreIdx}→HN) → SNP:SnpSharedFwd(HN→C${ownerIdx}) → DAT:CompData_S(C${ownerIdx}→C${coreIdx}) + CompAck`;
+					note = `MOESI dirty sharing: Core ${ownerIdx} transitions M → O and forwards dirty 64 B cache-to-cache (DCT) to Core ${coreIdx} (S). Zero DRAM writeback!`;
 				} else {
 					memA = owner.valA;
 					memB = owner.valB;
@@ -12902,53 +15039,119 @@ function applyCoherenceOp(prev, coreIdx, op, field, protocol) {
 					dramWritebacks += 1;
 					dramBytes = 64;
 					hops = 4;
-					flit = `REQ:ReadShared → SNP:SnpShared(C${ownerIdx}) → CopyBackWrData(64B→SN-F) → CompData_S(→C${coreIdx})`;
-					note = `${protocol} lacks Owned (O) state! Core ${ownerIdx} must flush dirty 64 B line to memory/L3 before sharing (${owner.state} + S), costing +1 64 B writeback.`;
+					cycles = 54;
+					phases.push([{
+						vc: "DRAM",
+						label: "CopyBack 64B",
+						from: ownerIdx,
+						to: "HN",
+						color: "var(--color-accent)"
+					}, {
+						vc: "DAT",
+						label: "CompData_S",
+						from: ownerIdx,
+						to: coreIdx,
+						color: "var(--color-good)"
+					}]);
+					phases.push([{
+						vc: "DRAM",
+						label: "WrDRAM 64B",
+						from: "HN",
+						to: "DRAM",
+						color: "var(--color-accent)"
+					}, {
+						vc: "RSP",
+						label: "CompAck",
+						from: coreIdx,
+						to: "HN",
+						color: "var(--color-accent)"
+					}]);
+					flit = `REQ:ReadShared → SNP:SnpShared(C${ownerIdx}) → CopyBackWrData(64B→SN-F) + CompData_S(→C${coreIdx})`;
+					note = `${protocol} lacks Owned (O) state! Core ${ownerIdx} must flush dirty 64 B line to DRAM/L3 before sharing (${owner.state} + S), adding +18 cycles & 64 B DRAM traffic.`;
 				}
 			} else if (owner.state === "E") {
 				owner.state = protocol === "MESIF" ? "F" : "S";
 				me.state = "S";
-				flit = `REQ:ReadShared(C${coreIdx}→HN) → SNP:SnpSharedFwd(HN→C${ownerIdx}) → DAT:CompData_S(C${ownerIdx}→C${coreIdx})`;
-				note = `Core ${ownerIdx} downgrades E → ${owner.state} and sends clean line cache-to-cache via CHI DCT to Core ${coreIdx} (S).`;
+				phases.push([{
+					vc: "DAT",
+					label: "CompData_S (DCT)",
+					from: ownerIdx,
+					to: coreIdx,
+					color: "var(--color-good)"
+				}]);
+				phases.push([{
+					vc: "RSP",
+					label: "CompAck",
+					from: coreIdx,
+					to: "HN",
+					color: "var(--color-accent)"
+				}]);
+				flit = `REQ:ReadShared(C${coreIdx}→HN) → SNP:SnpSharedFwd(HN→C${ownerIdx}) → DAT:CompData_S(DCT) + CompAck`;
+				note = `Core ${ownerIdx} downgrades E → ${owner.state} and streams clean line cache-to-cache via CHI DCT to Core ${coreIdx} (S).`;
 			} else {
 				owner.state = "S";
 				me.state = "F";
-				flit = `REQ:ReadShared(C${coreIdx}→HN) → SNP:SnpSharedFwd(HN→C${ownerIdx} [F]) → DAT:CompData_S(→C${coreIdx} inherits F)`;
-				note = `MESIF Forwarder optimization: Only designated Forwarder C${ownerIdx} replies (ignoring other S peers), transferring F token to C${coreIdx}.`;
+				phases.push([{
+					vc: "DAT",
+					label: "CompData_F (DCT)",
+					from: ownerIdx,
+					to: coreIdx,
+					color: "var(--color-trace-blb)"
+				}]);
+				phases.push([{
+					vc: "RSP",
+					label: "CompAck",
+					from: coreIdx,
+					to: "HN",
+					color: "var(--color-accent)"
+				}]);
+				flit = `REQ:ReadShared(C${coreIdx}→HN) → SNP:SnpSharedFwd(C${ownerIdx}[F]) → DAT:CompData_S (C${coreIdx} takes F)`;
+				note = `MESIF Forwarder: Designated forwarder C${ownerIdx} serves peer C${coreIdx} without waking other S sharers, transferring the F token.`;
 			}
 			me.valA = owner.valA;
 			me.valB = owner.valB;
+			me.lastOp = `Filled → ${me.state}`;
+			owner.lastOp = `Downgraded → ${owner.state}`;
 			totalHops += hops;
+			totalCycles += cycles;
+			stallCycles += cycles;
 			const { hnState, hnOwner } = deriveHnState(cores);
 			return {
-				step,
-				cores,
-				memA,
-				memB,
-				hnState,
-				hnOwner,
-				sfHit: true,
-				flit,
-				pingPongs,
-				invalidations,
-				dramWritebacks,
-				totalHops,
-				note,
-				links: {
-					reqCore: coreIdx,
-					snpCores: [ownerIdx],
-					datFrom: ownerIdx,
-					datTo: coreIdx,
-					vc: "DAT"
-				},
-				trace: [{
+				next: {
 					step,
-					actor: `C${coreIdx} Read ${field === "A" ? "x" : "y"}`,
-					transition: `I → ${me.state} (C${ownerIdx}→${owner.state})`,
-					flits: wasDirty && protocol !== "MOESI" ? "ReadShared + CopyBack64B" : "ReadShared + DCT",
-					hops,
-					dramBytes
-				}, ...prev.trace.slice(0, 9)]
+					cores,
+					memA,
+					memB,
+					hnState,
+					hnOwner,
+					sfHit: true,
+					flit,
+					pingPongs,
+					invalidations,
+					dramWritebacks,
+					totalHops,
+					totalCycles,
+					localHitCycles,
+					stallCycles,
+					lastModifiedField: prev.lastModifiedField,
+					lastEdge: `I→${me.state}`,
+					note,
+					trace: [{
+						step,
+						actor: `C${coreIdx} Rd ${field === "A" ? "x" : "y"}`,
+						transition: `I → ${me.state} (C${ownerIdx}→${owner.state})`,
+						flits: wasDirty && protocol !== "MOESI" ? "ReadShared + CopyBack64B" : "ReadShared + DCT",
+						hops,
+						cycles,
+						dramBytes
+					}, ...prev.trace.slice(0, 11)]
+				},
+				anim: {
+					phases,
+					targetCore: coreIdx,
+					highlightEdge: `I→${me.state}`,
+					pocqLockedDuringPhases: true
+				}
 			};
 		}
 		const sharerIdx = cores.findIndex((c, i) => i !== coreIdx && c.state === "S");
@@ -12956,131 +15159,235 @@ function applyCoherenceOp(prev, coreIdx, op, field, protocol) {
 			me.state = protocol === "MESIF" ? "F" : "S";
 			me.valA = cores[sharerIdx].valA;
 			me.valB = cores[sharerIdx].valB;
+			me.lastOp = `Filled → ${me.state}`;
+			const cycles = 36;
 			totalHops += 3;
+			totalCycles += cycles;
+			stallCycles += cycles;
 			const { hnState, hnOwner } = deriveHnState(cores);
-			const flit = `REQ:ReadShared(C${coreIdx}→HN) → SNP:SnpSharedFwd(HN→C${sharerIdx}) → DAT:CompData_S(C${sharerIdx}→C${coreIdx})`;
 			return {
+				next: {
+					step,
+					cores,
+					memA,
+					memB,
+					hnState,
+					hnOwner,
+					sfHit: true,
+					flit: `REQ:ReadShared(C${coreIdx}→HN) → SNP:SnpSharedFwd(HN→C${sharerIdx}) → DAT:CompData_S + CompAck`,
+					pingPongs,
+					invalidations,
+					dramWritebacks,
+					totalHops,
+					totalCycles,
+					localHitCycles,
+					stallCycles,
+					lastModifiedField: prev.lastModifiedField,
+					lastEdge: `I→${me.state}`,
+					note: `Snoop Filter pinpoints sharer C${sharerIdx} directly with 0 wasted peer snoops.`,
+					trace: [{
+						step,
+						actor: `C${coreIdx} Rd ${field === "A" ? "x" : "y"}`,
+						transition: `I → ${me.state}`,
+						flits: `ReadShared → Snp(C${sharerIdx})`,
+						hops: 3,
+						cycles,
+						dramBytes: 0
+					}, ...prev.trace.slice(0, 11)]
+				},
+				anim: {
+					phases: [
+						[{
+							vc: "REQ",
+							label: "ReadShared",
+							from: coreIdx,
+							to: "HN",
+							color: "var(--color-trace-bl)"
+						}],
+						[{
+							vc: "SNP",
+							label: "SnpSharedFwd",
+							from: "HN",
+							to: sharerIdx,
+							color: "var(--color-bad)"
+						}],
+						[{
+							vc: "DAT",
+							label: "CompData_S",
+							from: sharerIdx,
+							to: coreIdx,
+							color: "var(--color-good)"
+						}],
+						[{
+							vc: "RSP",
+							label: "CompAck",
+							from: coreIdx,
+							to: "HN",
+							color: "var(--color-accent)"
+						}]
+					],
+					targetCore: coreIdx,
+					highlightEdge: `I→${me.state}`,
+					pocqLockedDuringPhases: true
+				}
+			};
+		}
+		me.state = "E";
+		me.valA = memA;
+		me.valB = memB;
+		me.lastOp = "Filled → E (0 sharers)";
+		const cycles = 140;
+		totalHops += 4;
+		totalCycles += cycles;
+		stallCycles += cycles;
+		const { hnState, hnOwner } = deriveHnState(cores);
+		return {
+			next: {
 				step,
 				cores,
 				memA,
 				memB,
 				hnState,
 				hnOwner,
-				sfHit: true,
-				flit,
+				sfHit: false,
+				flit: `REQ:ReadShared(C${coreIdx}→HN) → SF Miss (0 snoops!) → SN-F DRAM 64B → CompData_E + CompAck`,
 				pingPongs,
 				invalidations,
 				dramWritebacks,
 				totalHops,
-				note: `Snoop Filter targets sharer C${sharerIdx} directly without waking uncached cores.`,
-				links: {
-					reqCore: coreIdx,
-					snpCores: [sharerIdx],
-					datFrom: sharerIdx,
-					datTo: coreIdx,
-					vc: "DAT"
-				},
+				totalCycles,
+				localHitCycles,
+				stallCycles,
+				lastModifiedField: prev.lastModifiedField,
+				lastEdge: "I→E",
+				note: `Snoop Filter shows 0 peer sharers! Zero peer snoops issued; SN-F DRAM supplies 64 B and HN-F grants Exclusive (E) to Core ${coreIdx}.`,
 				trace: [{
 					step,
-					actor: `C${coreIdx} Read ${field === "A" ? "x" : "y"}`,
-					transition: `I → ${me.state}`,
-					flits: `ReadShared → Snp(C${sharerIdx})`,
-					hops: 3,
-					dramBytes: 0
-				}, ...prev.trace.slice(0, 9)]
-			};
-		}
-		me.state = "E";
-		me.valA = memA;
-		me.valB = memB;
-		totalHops += 4;
-		const { hnState, hnOwner } = deriveHnState(cores);
-		const flit = `REQ:ReadShared(C${coreIdx}→HN) → SF Miss (0 snoops!) → SN-F DRAM 64B → CompData_E(→C${coreIdx})`;
-		return {
-			step,
-			cores,
-			memA,
-			memB,
-			hnState,
-			hnOwner,
-			sfHit: false,
-			flit,
-			pingPongs,
-			invalidations,
-			dramWritebacks,
-			totalHops,
-			note: `Zero peer sharers in HN-F Snoop Filter! Zero peer snoops sent; DRAM supplies 64 B and HN-F grants Exclusive (E) to Core ${coreIdx}.`,
-			links: {
-				reqCore: coreIdx,
-				snpCores: [],
-				datFrom: "DRAM",
-				datTo: coreIdx,
-				vc: "DAT"
+					actor: `C${coreIdx} Rd ${field === "A" ? "x" : "y"}`,
+					transition: "I → E",
+					flits: "SF Miss → DRAM 64B",
+					hops: 4,
+					cycles,
+					dramBytes: 64
+				}, ...prev.trace.slice(0, 11)]
 			},
-			trace: [{
-				step,
-				actor: `C${coreIdx} Read ${field === "A" ? "x" : "y"}`,
-				transition: "I → E",
-				flits: "SF Miss → DRAM → CompData_E",
-				hops: 4,
-				dramBytes: 64
-			}, ...prev.trace.slice(0, 9)]
+			anim: {
+				phases: [
+					[{
+						vc: "REQ",
+						label: "ReadShared",
+						from: coreIdx,
+						to: "HN",
+						color: "var(--color-trace-bl)"
+					}],
+					[{
+						vc: "DRAM",
+						label: "RdDRAM 64B",
+						from: "HN",
+						to: "DRAM",
+						color: "var(--color-accent)"
+					}],
+					[{
+						vc: "DAT",
+						label: "CompData_E",
+						from: "DRAM",
+						to: "HN",
+						color: "var(--color-good)"
+					}],
+					[{
+						vc: "DAT",
+						label: "CompData_E",
+						from: "HN",
+						to: coreIdx,
+						color: "var(--color-good)"
+					}, {
+						vc: "RSP",
+						label: "CompAck",
+						from: coreIdx,
+						to: "HN",
+						color: "var(--color-accent)"
+					}]
+				],
+				targetCore: coreIdx,
+				highlightEdge: "I→E",
+				pocqLockedDuringPhases: true
+			}
 		};
 	}
 	if (me.state === "M") {
 		if (field === "A") me.valA += 1;
 		else me.valB += 1;
+		const cycles = 1;
+		totalCycles += cycles;
+		localHitCycles += cycles;
+		me.lastOp = "Local Wr Hit (M)";
 		return {
-			...prev,
-			step,
-			cores,
-			flit: `C${coreIdx} L1D WRITE HIT (M) — 0 NoC flits`,
-			note: `Core ${coreIdx} already holds unique Modified ownership. Writes ${fieldLabel} locally in 1 cycle.`,
-			links: {
-				reqCore: null,
-				snpCores: [],
-				datFrom: null,
-				datTo: null,
-				vc: "IDLE"
-			},
-			trace: [{
+			next: {
+				...prev,
 				step,
-				actor: `C${coreIdx} Write ${field === "A" ? "x" : "y"}`,
-				transition: "M → M",
-				flits: "Local Hit (0 flits)",
-				hops: 0,
-				dramBytes: 0
-			}, ...prev.trace.slice(0, 9)]
+				cores,
+				totalCycles,
+				localHitCycles,
+				lastModifiedField: field,
+				lastEdge: "M→M",
+				flit: `C${coreIdx} L1D WRITE HIT (M) — 1 cyc · 0 NoC flits`,
+				note: `Core ${coreIdx} already holds unique Modified ownership. Updates ${fieldLabel} locally in 1 cycle with zero coherence traffic.`,
+				trace: [{
+					step,
+					actor: `C${coreIdx} Wr ${field === "A" ? "x" : "y"}`,
+					transition: "M → M",
+					flits: "Local Hit (0 flits)",
+					hops: 0,
+					cycles,
+					dramBytes: 0
+				}, ...prev.trace.slice(0, 11)]
+			},
+			anim: {
+				phases: [],
+				targetCore: coreIdx,
+				highlightEdge: "M→M",
+				pocqLockedDuringPhases: false
+			}
 		};
 	}
 	if (me.state === "E") {
 		me.state = "M";
 		if (field === "A") me.valA += 1;
 		else me.valB += 1;
+		const cycles = 1;
+		totalCycles += cycles;
+		localHitCycles += cycles;
+		me.lastOp = "SILENT E → M";
 		const { hnState, hnOwner } = deriveHnState(cores);
 		return {
-			...prev,
-			step,
-			cores,
-			hnState,
-			hnOwner,
-			flit: `C${coreIdx} SILENT UPGRADE (E → M) — 0 coherence flits`,
-			note: `Exclusive (E) guarantees zero peer copies exist globally. Core ${coreIdx} silently transitions E → M without contacting HN-F.`,
-			links: {
-				reqCore: null,
-				snpCores: [],
-				datFrom: null,
-				datTo: null,
-				vc: "IDLE"
-			},
-			trace: [{
+			next: {
+				...prev,
 				step,
-				actor: `C${coreIdx} Write ${field === "A" ? "x" : "y"}`,
-				transition: "E → M (Silent)",
-				flits: "0 flits (Silent E→M)",
-				hops: 0,
-				dramBytes: 0
-			}, ...prev.trace.slice(0, 9)]
+				cores,
+				hnState,
+				hnOwner,
+				totalCycles,
+				localHitCycles,
+				lastModifiedField: field,
+				lastEdge: "E→M",
+				flit: `C${coreIdx} SILENT UPGRADE (E → M) — 1 cyc · 0 coherence flits!`,
+				note: `Exclusive (E) guarantees zero peer copies exist globally. Core ${coreIdx} silently transitions E → M without sending a single packet!`,
+				trace: [{
+					step,
+					actor: `C${coreIdx} Wr ${field === "A" ? "x" : "y"}`,
+					transition: "E → M (Silent)",
+					flits: "0 flits (Silent E→M)",
+					hops: 0,
+					cycles,
+					dramBytes: 0
+				}, ...prev.trace.slice(0, 11)]
+			},
+			anim: {
+				phases: [],
+				targetCore: coreIdx,
+				highlightEdge: "E→M",
+				pocqLockedDuringPhases: false
+			}
 		};
 	}
 	const hadOtherOwner = cores.some((c, i) => i !== coreIdx && (c.state === "M" || c.state === "O"));
@@ -13096,56 +15403,139 @@ function applyCoherenceOp(prev, coreIdx, op, field, protocol) {
 				dataSource = i;
 			}
 			c.state = "I";
+			c.lastOp = "Invalidated (SnpUnique)";
 			snpTargets.push(i);
 		}
 	});
+	if (isRfoRaceStep) cores[0].transient = "SM^A → IM^A (Lost Race!)";
 	const isUpgradeOnly = oldState === "S" || oldState === "O" || oldState === "F";
 	me.state = "M";
 	me.valA = latestA + (field === "A" ? 1 : 0);
 	me.valB = latestB + (field === "B" ? 1 : 0);
+	me.lastOp = `Acquired M (${isUpgradeOnly ? "Upgrade" : "RFO"})`;
 	if (hadOtherOwner) pingPongs += 1;
 	invalidations += snpTargets.length;
 	const hops = snpTargets.length > 0 ? 3 : 4;
+	const cycles = snpTargets.length > 0 ? 45 : 140;
 	totalHops += hops;
+	totalCycles += cycles;
+	stallCycles += cycles;
 	const dramBytes = !isUpgradeOnly && dataSource === "DRAM" ? 64 : 0;
 	const { hnState, hnOwner } = deriveHnState(cores);
 	const cmd = isUpgradeOnly ? "CleanUnique" : "ReadUnique(RFO)";
+	const phases = [[{
+		vc: "REQ",
+		label: cmd,
+		from: coreIdx,
+		to: "HN",
+		color: "var(--color-trace-bl)"
+	}]];
+	if (snpTargets.length > 0) {
+		phases.push(snpTargets.map((t) => ({
+			vc: "SNP",
+			label: "SnpUnique",
+			from: "HN",
+			to: t,
+			color: "var(--color-bad)"
+		})));
+		if (typeof dataSource === "number" && !isUpgradeOnly) phases.push([{
+			vc: "DAT",
+			label: "CompData_UC (DCT)",
+			from: dataSource,
+			to: coreIdx,
+			color: "var(--color-good)"
+		}]);
+		else {
+			phases.push(snpTargets.map((t) => ({
+				vc: "RSP",
+				label: "SnpResp_I",
+				from: t,
+				to: "HN",
+				color: "var(--color-muted)"
+			})));
+			phases.push([{
+				vc: "DAT",
+				label: "CompDBID / UC",
+				from: "HN",
+				to: coreIdx,
+				color: "var(--color-good)"
+			}]);
+		}
+	} else {
+		phases.push([{
+			vc: "DRAM",
+			label: "RdDRAM 64B",
+			from: "HN",
+			to: "DRAM",
+			color: "var(--color-accent)"
+		}]);
+		phases.push([{
+			vc: "DAT",
+			label: "CompData_UC",
+			from: "DRAM",
+			to: "HN",
+			color: "var(--color-good)"
+		}]);
+		phases.push([{
+			vc: "DAT",
+			label: "CompData_UC",
+			from: "HN",
+			to: coreIdx,
+			color: "var(--color-good)"
+		}]);
+	}
+	phases.push([{
+		vc: "RSP",
+		label: "CompAck",
+		from: coreIdx,
+		to: "HN",
+		color: "var(--color-accent)"
+	}]);
 	const flit = `REQ:${cmd}(C${coreIdx}→HN) → ${snpTargets.length > 0 ? `SNP:SnpUnique(→C${snpTargets.join(",C")})` : "SF Miss (0 snoops)"} → CompData_UC + CompAck`;
+	const note = isRfoRaceStep ? "Serialization Race: C0 & C1 both issued CleanUnique from S (entering SM^A). HN-F serialized C1 first! SnpUnique downgrades C0 from SM^A → IM^A before C0 retries its RFO." : snpTargets.length > 0 ? `Core ${coreIdx} issues ${cmd} for ${fieldLabel}. HN-F broadcasts ${snpTargets.length} targeted SnpUnique invalidation(s) to enforce SWMR${hadOtherOwner ? " — CACHE-LINE PING-PONG (+45 cyc stall)!" : "."}` : `Core ${coreIdx} fetches 64 B from DRAM directly into Modified (M) via ReadUnique.`;
+	const edge = isUpgradeOnly ? "S→M" : "I→M";
 	return {
-		step,
-		cores,
-		memA,
-		memB,
-		hnState,
-		hnOwner,
-		sfHit: snpTargets.length > 0 || isUpgradeOnly,
-		flit,
-		pingPongs,
-		invalidations,
-		dramWritebacks,
-		totalHops,
-		note: snpTargets.length > 0 ? `Core ${coreIdx} issues ${cmd} for ${fieldLabel}. HN-F sends ${snpTargets.length} targeted invalidation(s) to satisfy SWMR before granting M${hadOtherOwner ? " (Cache-line Ping-Pong!)" : ""}.` : `Core ${coreIdx} fetches 64 B from DRAM directly into Modified (M) via ReadUnique.`,
-		links: {
-			reqCore: coreIdx,
-			snpCores: snpTargets,
-			datFrom: isUpgradeOnly ? "HN" : dataSource,
-			datTo: coreIdx,
-			vc: snpTargets.length > 0 ? "SNP" : "DAT"
-		},
-		trace: [{
+		next: {
 			step,
-			actor: `C${coreIdx} Write ${field === "A" ? "x" : "y"}`,
-			transition: `${oldState} → M`,
-			flits: `${cmd} (${snpTargets.length} inv)`,
-			hops,
-			dramBytes
-		}, ...prev.trace.slice(0, 9)]
+			cores,
+			memA,
+			memB,
+			hnState,
+			hnOwner,
+			sfHit: snpTargets.length > 0 || isUpgradeOnly,
+			flit,
+			pingPongs,
+			invalidations,
+			dramWritebacks,
+			totalHops,
+			totalCycles,
+			localHitCycles,
+			stallCycles,
+			lastModifiedField: field,
+			lastEdge: edge,
+			note,
+			trace: [{
+				step,
+				actor: `C${coreIdx} Wr ${field === "A" ? "x" : "y"}`,
+				transition: `${oldState} → M`,
+				flits: `${cmd} (${snpTargets.length} inv)`,
+				hops,
+				cycles,
+				dramBytes
+			}, ...prev.trace.slice(0, 11)]
+		},
+		anim: {
+			phases,
+			targetCore: coreIdx,
+			highlightEdge: edge,
+			pocqLockedDuringPhases: true
+		}
 	};
 }
 var SCENARIO_SCRIPTS = {
 	false_sharing: {
 		label: "False Sharing (x vs y)",
-		desc: "C0 writes x (+0x00) while C1 writes y (+0x04) on the same 64 B line — triggering continuous M↔I RFO ping-ponging.",
+		desc: "C0 writes x (+0x00) while C1 writes y (+0x04) on the same 64 B block — watch M↔I ping-pong packets saturate the mesh.",
 		ops: [
 			{
 				core: 0,
@@ -13181,7 +15571,7 @@ var SCENARIO_SCRIPTS = {
 	},
 	shared: {
 		label: "True Sharing (Producer→Consumer)",
-		desc: "C0 initializes x (I→E→M), then C1 & C2 read x (watch MOESI M→O dirty sharing vs MESI writeback!), then C1 updates x.",
+		desc: "C0 initializes x (I→E→M), then C1 & C2 read x (compare MOESI M→O DCT vs MESI CopyBack to DRAM!), then C1 updates x.",
 		ops: [
 			{
 				core: 0,
@@ -13212,7 +15602,7 @@ var SCENARIO_SCRIPTS = {
 	},
 	broadcast: {
 		label: "Read-Only Broadcast (MESIF)",
-		desc: "All 4 cores read read-mostly line x. Watch E→F/S and MESIF single-forwarder selection vs MOESI.",
+		desc: "All 4 cores read read-mostly line x. Watch E→F/S and designated forwarder cache-to-cache delivery.",
 		ops: [
 			{
 				core: 0,
@@ -13243,7 +15633,7 @@ var SCENARIO_SCRIPTS = {
 	},
 	rfo_race: {
 		label: "Simultaneous RFO Race (SM^A → IM^A)",
-		desc: "C0 and C1 both hold Shared (S) and issue CleanUnique simultaneously. Watch HN-F serialize C1 first, forcing C0's transient SM^A → IM^A downgrade!",
+		desc: "C0 and C1 both hold Shared (S) and race with CleanUnique. HN-F serializes C1 first, forcing C0's transient SM^A → IM^A downgrade!",
 		ops: [
 			{
 				core: 0,
@@ -13274,58 +15664,104 @@ function CoherenceLab() {
 	const [snap, setSnap] = (0, import_react.useState)(() => initCoherence());
 	const [autoIdx, setAutoIdx] = (0, import_react.useState)(0);
 	const [playing, setPlaying] = (0, import_react.useState)(false);
+	const [speed, setSpeed] = (0, import_react.useState)(1);
+	const [activeAnim, setActiveAnim] = (0, import_react.useState)(null);
+	const [phaseIdx, setPhaseIdx] = (0, import_react.useState)(0);
+	const [phaseProgress, setPhaseProgress] = (0, import_react.useState)(0);
+	const pendingNextRef = (0, import_react.useRef)(null);
+	const rafRef = (0, import_react.useRef)(null);
 	const script = SCENARIO_SCRIPTS[scenario].ops;
-	const stepScript = (idx, proto, scen) => {
-		const item = SCENARIO_SCRIPTS[scen].ops[idx];
-		if (!item) return;
-		setSnap((prev) => {
-			const next = applyCoherenceOp(prev, item.core, item.op, item.field, proto);
-			if (scen === "rfo_race" && idx === 2) {
-				next.cores[0].transient = "SM^A → IM^A (Lost HN race!)";
-				next.note = "Serialization Race: C0 & C1 both issued CleanUnique from S (entering SM^A). HN-F serialized C1 first! C0 received SnpUnique while in SM^A, forcing downgrade SM^A → IM^A before C0 retries its RFO.";
-			}
-			return next;
-		});
+	const stopRaf = () => {
+		if (rafRef.current !== null) {
+			cancelAnimationFrame(rafRef.current);
+			rafRef.current = null;
+		}
+	};
+	const resetAll = (newProto, newScen) => {
+		stopRaf();
+		setPlaying(false);
+		setActiveAnim(null);
+		pendingNextRef.current = null;
+		setPhaseIdx(0);
+		setPhaseProgress(0);
+		if (newProto) setProtocol(newProto);
+		if (newScen) setScenario(newScen);
+		setSnap(initCoherence());
+		setAutoIdx(0);
+	};
+	const launchAnimatedOp = (coreIdx, op, field, proto, isRace = false) => {
+		stopRaf();
+		const baseSnap = pendingNextRef.current ?? snap;
+		if (pendingNextRef.current) {
+			setSnap(pendingNextRef.current);
+			pendingNextRef.current = null;
+		}
+		const { next, anim } = computeCoherenceTransition(baseSnap, coreIdx, op, field, proto, isRace);
+		if (anim.phases.length === 0) {
+			setSnap(next);
+			setActiveAnim({
+				...anim,
+				phases: []
+			});
+			return;
+		}
+		pendingNextRef.current = next;
+		setActiveAnim(anim);
+		setPhaseIdx(0);
+		setPhaseProgress(0);
+		const msPerPhase = Math.round(460 / speed);
+		let curPhase = 0;
+		let startTs = performance.now();
+		const tick = (now) => {
+			const elapsed = now - startTs;
+			const t = Math.min(1, elapsed / msPerPhase);
+			setPhaseIdx(curPhase);
+			setPhaseProgress(t);
+			if (t >= 1) {
+				if (curPhase + 1 < anim.phases.length) {
+					curPhase += 1;
+					startTs = now;
+					rafRef.current = requestAnimationFrame(tick);
+				} else {
+					setSnap(next);
+					pendingNextRef.current = null;
+					setActiveAnim(null);
+					rafRef.current = null;
+				}
+			} else rafRef.current = requestAnimationFrame(tick);
+		};
+		rafRef.current = requestAnimationFrame(tick);
 	};
 	(0, import_react.useEffect)(() => {
 		if (!playing) return;
-		const id = window.setInterval(() => {
-			setAutoIdx((idx) => {
-				if (idx >= script.length) {
-					setPlaying(false);
-					return idx;
-				}
-				stepScript(idx, protocol, scenario);
-				return idx + 1;
-			});
-		}, 900);
-		return () => window.clearInterval(id);
+		if (activeAnim && activeAnim.phases.length > 0) return;
+		const timer = window.setTimeout(() => {
+			if (autoIdx >= script.length) {
+				setPlaying(false);
+				return;
+			}
+			const item = script[autoIdx];
+			launchAnimatedOp(item.core, item.op, item.field, protocol, scenario === "rfo_race" && autoIdx === 2);
+			setAutoIdx((i) => i + 1);
+		}, activeAnim ? Math.round(280 / speed) : Math.round(520 / speed));
+		return () => window.clearTimeout(timer);
 	}, [
 		playing,
+		autoIdx,
+		activeAnim,
 		protocol,
 		scenario,
-		script.length
+		speed
 	]);
+	(0, import_react.useEffect)(() => () => stopRaf(), []);
 	const sharerMask = snap.cores.map((c) => c.state === "I" ? "0" : "1").join("");
 	const swmrValid = snap.cores.filter((c) => c.state === "M" || c.state === "E").length <= 1 && snap.cores.filter((c) => c.state === "O").length <= 1;
-	const coreCoords = [
-		{
-			x: 95,
-			y: 38
-		},
-		{
-			x: 545,
-			y: 38
-		},
-		{
-			x: 95,
-			y: 174
-		},
-		{
-			x: 545,
-			y: 174
-		}
-	];
+	const activeFlights = activeAnim && activeAnim.phases[phaseIdx] ? activeAnim.phases[phaseIdx] : [];
+	const pocqLocked = Boolean(activeAnim?.pocqLockedDuringPhases);
+	const activeEdge = activeAnim?.highlightEdge ?? snap.lastEdge;
+	const totalBarCyc = Math.max(1, snap.localHitCycles + snap.stallCycles);
+	const localPct = snap.localHitCycles / totalBarCyc * 100;
+	const stallPct = snap.stallCycles / totalBarCyc * 100;
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
 		id: "lab-coherence",
 		className: "scroll-mt-24 my-10 rounded-lg border border-accent/40 bg-surface",
@@ -13335,216 +15771,520 @@ function CoherenceLab() {
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 						className: "font-mono text-[0.7rem] tracking-[0.16em] text-accent uppercase",
-						children: "Module 5 interactive lab — multi-protocol CHI / directory coherence animator"
+						children: "Module 5 animated workbench — CHI virtual-channel flit & MOESI/MESIF simulator"
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("h3", {
 						className: "text-xl font-semibold text-fg",
 						children: [
 							"4-core ",
 							protocol,
-							" / HN-F snoop-filter & false-sharing workbench"
+							" / HN-F snoop-filter & false-sharing visualizer"
 						]
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 						className: "mt-1 max-w-2xl text-sm text-muted",
 						children: SCENARIO_SCRIPTS[scenario].desc
 					})
-				] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-					className: "flex flex-wrap gap-1.5",
-					children: [
-						"MOESI",
-						"MESI",
-						"MESIF"
-					].map((p) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-						type: "button",
-						onClick: () => {
-							setPlaying(false);
-							setProtocol(p);
-							setSnap(initCoherence());
-							setAutoIdx(0);
-						},
-						className: `min-h-9 rounded border px-3 font-mono text-xs ${protocol === p ? "border-trace-bl bg-trace-bl/20 text-trace-bl font-semibold" : "border-border bg-surface-2 text-fg"}`,
-						children: p
-					}, p))
+				] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex flex-wrap items-center gap-2",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "flex gap-1",
+						children: [
+							"MOESI",
+							"MESI",
+							"MESIF"
+						].map((p) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							type: "button",
+							onClick: () => resetAll(p, void 0),
+							className: `min-h-9 rounded border px-3 font-mono text-xs ${protocol === p ? "border-trace-bl bg-trace-bl/20 text-trace-bl font-semibold" : "border-border bg-surface-2 text-fg"}`,
+							children: p
+						}, p))
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "flex gap-1 border-l border-border pl-2",
+						role: "group",
+						"aria-label": "Playback speed",
+						children: [
+							.25,
+							.5,
+							1,
+							2
+						].map((sp) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: () => setSpeed(sp),
+							className: `min-h-9 whitespace-nowrap rounded border px-2 font-mono text-[0.7rem] tabular-nums ${speed === sp ? "border-accent bg-accent/20 text-accent font-semibold" : "border-border bg-bg text-muted"}`,
+							children: [sp, "×"]
+						}, sp))
+					})]
 				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 				className: "flex flex-wrap gap-1.5 border-b border-border bg-bg/50 px-4 py-2.5",
 				children: Object.keys(SCENARIO_SCRIPTS).map((s) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 					type: "button",
-					onClick: () => {
-						setPlaying(false);
-						setScenario(s);
-						setSnap(initCoherence());
-						setAutoIdx(0);
-					},
+					onClick: () => resetAll(void 0, s),
 					className: `min-h-8 rounded border px-2.5 font-mono text-[0.72rem] ${scenario === s ? "border-accent bg-accent text-accent-fg font-medium" : "border-border bg-surface-2 text-muted hover:text-fg"}`,
 					children: SCENARIO_SCRIPTS[s].label
 				}, s))
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "border-b border-border bg-bg/40 px-4 py-3",
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
-					viewBox: "0 0 640 214",
-					className: "h-auto w-full",
-					role: "img",
-					"aria-label": "4-core CHI directory topology",
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "grid gap-3 border-b border-border bg-bg/40 p-4 lg:grid-cols-12",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "rounded-md border border-border bg-bg p-3 lg:col-span-7",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "mb-2 flex items-center justify-between",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "font-mono text-[0.65rem] tracking-[0.14em] text-muted uppercase",
+							children: "CHI 2D NoC Packet Flight (REQ · SNP · DAT · RSP)"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: "font-mono text-[0.7rem] text-accent",
+							children: activeAnim && activeAnim.phases.length > 0 ? `Phase ${phaseIdx + 1}/${activeAnim.phases.length}: VC:${activeFlights[0]?.vc ?? "—"}` : "Mesh Idle"
+						})]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+						viewBox: "0 0 640 245",
+						className: "h-auto w-full",
+						role: "img",
+						"aria-label": "Animated 4-core CHI coherence topology",
+						children: [
+							[
+								0,
+								1,
+								2,
+								3
+							].map((idx) => {
+								const p = NODE_POS[idx];
+								const hn = NODE_POS.HN;
+								const isFlitHere = activeFlights.some((f) => f.from === idx && f.to === "HN" || f.from === "HN" && f.to === idx);
+								const flight = activeFlights.find((f) => f.from === idx && f.to === "HN" || f.from === "HN" && f.to === idx);
+								return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+									x1: p.x,
+									y1: p.y,
+									x2: hn.x,
+									y2: hn.y,
+									stroke: isFlitHere && flight ? flight.color : "var(--color-border)",
+									strokeWidth: isFlitHere ? 2.6 : 1.2,
+									strokeDasharray: flight?.vc === "SNP" ? "5 3" : void 0
+								}, `wire-${idx}`);
+							}),
+							[
+								[0, 1],
+								[2, 3],
+								[0, 2],
+								[1, 3],
+								[0, 3],
+								[1, 2]
+							].map(([a, b]) => {
+								const dctFlight = activeFlights.find((f) => f.from === a && f.to === b || f.from === b && f.to === a);
+								if (!dctFlight) return null;
+								return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+									x1: NODE_POS[a].x,
+									y1: NODE_POS[a].y,
+									x2: NODE_POS[b].x,
+									y2: NODE_POS[b].y,
+									stroke: dctFlight.color,
+									strokeWidth: "2.8",
+									strokeDasharray: "6 3"
+								}, `dct-${a}-${b}`);
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+								x1: NODE_POS.HN.x,
+								y1: NODE_POS.HN.y + 32,
+								x2: NODE_POS.DRAM.x,
+								y2: NODE_POS.DRAM.y - 16,
+								stroke: activeFlights.some((f) => f.from === "DRAM" || f.to === "DRAM") ? "var(--color-accent)" : "var(--color-border)",
+								strokeWidth: activeFlights.some((f) => f.from === "DRAM" || f.to === "DRAM") ? 2.6 : 1.2
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "224",
+								y: "82",
+								width: "192",
+								height: "68",
+								rx: "6",
+								fill: "var(--color-surface)",
+								stroke: pocqLocked ? "var(--color-bad)" : "var(--color-accent)",
+								strokeWidth: pocqLocked ? 2.2 : 1.5
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "320",
+								y: "100",
+								textAnchor: "middle",
+								fill: "var(--color-accent)",
+								fontSize: "10",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "HN-F Dir + SF (0x4000)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+								x: "320",
+								y: "117",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "9",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: [
+									snap.hnState,
+									" ",
+									snap.hnOwner !== null ? `(Own=C${snap.hnOwner})` : ""
+								]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "320",
+								y: "134",
+								textAnchor: "middle",
+								fill: pocqLocked ? "var(--color-bad)" : "var(--color-muted)",
+								fontSize: "8",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: pocqLocked ? "POCQ LOCKED (Awaiting CompAck)" : `SF Mask: 0b${sharerMask} · ${snap.sfHit ? "SF HIT" : "SF MISS"}`
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "228",
+								y: "192",
+								width: "184",
+								height: "40",
+								rx: "5",
+								fill: "var(--color-surface-2)",
+								stroke: "var(--color-border)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "320",
+								y: "209",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "9.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "SN-F DDR5 DRAM (0x4000)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+								x: "320",
+								y: "224",
+								textAnchor: "middle",
+								fill: "var(--color-muted)",
+								fontSize: "8",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: [
+									"x=",
+									snap.memA,
+									", y=",
+									snap.memB,
+									" ",
+									snap.hnState === "DIRTY_OWNER" ? "· STALE vs L1!" : "· CLEAN"
+								]
+							}),
+							snap.cores.map((c, idx) => {
+								const p = NODE_POS[idx];
+								const w = 160;
+								const h = 56;
+								const bx = p.x - w / 2;
+								const by = p.y - h / 2;
+								const stroke = c.state === "M" ? "var(--color-bad)" : c.state === "O" ? "var(--color-accent)" : c.state === "E" ? "var(--color-good)" : c.state === "F" ? "var(--color-trace-blb)" : c.state === "S" ? "var(--color-trace-bl)" : "var(--color-border)";
+								const isSnooped = activeFlights.some((f) => f.vc === "SNP" && f.to === idx);
+								const isRequester = activeAnim?.targetCore === idx;
+								return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", { children: [
+									(isSnooped || isRequester) && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+										x: bx - 4,
+										y: by - 4,
+										width: 168,
+										height: 64,
+										rx: "8",
+										fill: "none",
+										stroke: isSnooped ? "var(--color-bad)" : "var(--color-trace-bl)",
+										strokeWidth: "1.8",
+										opacity: "0.7"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+										x: bx,
+										y: by,
+										width: w,
+										height: h,
+										rx: "5",
+										fill: "var(--color-surface-2)",
+										stroke,
+										strokeWidth: "1.6"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+										x: bx + 10,
+										y: by + 18,
+										fill: "var(--color-fg)",
+										fontSize: "10",
+										fontFamily: "IBM Plex Mono, monospace",
+										fontWeight: "bold",
+										children: [
+											"RN-F ",
+											idx,
+											" [",
+											c.state,
+											"]"
+										]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+										x: bx + 10,
+										y: by + 34,
+										fill: "var(--color-muted)",
+										fontSize: "9",
+										fontFamily: "IBM Plex Mono, monospace",
+										children: c.state === "I" ? "x=—   y=—" : `x=${c.valA}   y=${c.valB}`
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+										x: bx + 10,
+										y: by + 48,
+										fill: isSnooped ? "var(--color-bad)" : "var(--color-accent)",
+										fontSize: "7.5",
+										fontFamily: "IBM Plex Mono, monospace",
+										children: isSnooped ? "SNOOP PROBE!" : c.lastOp ?? "Idle"
+									})
+								] }, `core-node-${idx}`);
+							}),
+							activeFlights.map((f, fIdx) => {
+								const p1 = NODE_POS[f.from];
+								const p2 = NODE_POS[f.to];
+								const cx = p1.x + (p2.x - p1.x) * phaseProgress;
+								const cy = p1.y + (p2.y - p1.y) * phaseProgress;
+								return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", { children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+										cx,
+										cy,
+										r: "13",
+										fill: f.color,
+										opacity: "0.22"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+										cx,
+										cy,
+										r: "5.5",
+										fill: f.color,
+										stroke: "var(--color-bg)",
+										strokeWidth: "1.5"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+										x: cx - 48,
+										y: cy - 24,
+										width: "96",
+										height: "15",
+										rx: "3",
+										fill: "var(--color-bg)",
+										stroke: f.color,
+										strokeWidth: "1"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+										x: cx,
+										y: cy - 13.5,
+										textAnchor: "middle",
+										fill: f.color,
+										fontSize: "7.8",
+										fontFamily: "IBM Plex Mono, monospace",
+										fontWeight: "bold",
+										children: f.label
+									})
+								] }, `flit-${fIdx}`);
+							})
+						]
+					})]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex flex-col gap-3 lg:col-span-5",
 					children: [
-						coreCoords.map((pos, idx) => {
-							const isReq = snap.links.reqCore === idx;
-							const isSnp = snap.links.snpCores.includes(idx);
-							const isDat = snap.links.datTo === idx || snap.links.datFrom === idx;
-							const stroke = isSnp ? "var(--color-bad)" : isDat ? "var(--color-good)" : isReq ? "var(--color-trace-bl)" : "var(--color-border)";
-							const width = isReq || isSnp || isDat ? 2.4 : 1.2;
-							return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("g", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
-								x1: pos.x,
-								y1: pos.y,
-								x2: 320,
-								y2: 106,
-								stroke,
-								strokeWidth: width,
-								strokeDasharray: isSnp ? "4 3" : void 0
-							}) }, `link-${idx}`);
-						}),
-						typeof snap.links.datFrom === "number" && snap.links.datTo !== null && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
-							x1: coreCoords[snap.links.datFrom].x,
-							y1: coreCoords[snap.links.datFrom].y,
-							x2: coreCoords[snap.links.datTo].x,
-							y2: coreCoords[snap.links.datTo].y,
-							stroke: "var(--color-good)",
-							strokeWidth: "2.4",
-							strokeDasharray: "6 3"
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
-							x1: 320,
-							y1: 134,
-							x2: 320,
-							y2: 172,
-							stroke: snap.links.datFrom === "DRAM" || snap.dramWritebacks > 0 ? "var(--color-accent)" : "var(--color-border)",
-							strokeWidth: snap.links.datFrom === "DRAM" ? 2.4 : 1.2
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
-							x: "228",
-							y: "74",
-							width: "184",
-							height: "62",
-							rx: "6",
-							fill: "var(--color-surface)",
-							stroke: "var(--color-accent)",
-							strokeWidth: "1.6"
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
-							x: "320",
-							y: "93",
-							textAnchor: "middle",
-							fill: "var(--color-accent)",
-							fontSize: "10",
-							fontFamily: "IBM Plex Mono, monospace",
-							children: "HN-F Dir + SF (0x4000)"
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
-							x: "320",
-							y: "110",
-							textAnchor: "middle",
-							fill: "var(--color-fg)",
-							fontSize: "9",
-							fontFamily: "IBM Plex Mono, monospace",
-							children: [
-								snap.hnState,
-								" ",
-								snap.hnOwner !== null ? `(Own=C${snap.hnOwner})` : ""
-							]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
-							x: "320",
-							y: "125",
-							textAnchor: "middle",
-							fill: "var(--color-muted)",
-							fontSize: "8",
-							fontFamily: "IBM Plex Mono, monospace",
-							children: [
-								"SF Mask: 0b",
-								sharerMask,
-								" · ",
-								snap.sfHit ? "SF HIT" : "SF MISS"
-							]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
-							x: "236",
-							y: "170",
-							width: "168",
-							height: "36",
-							rx: "4",
-							fill: "var(--color-surface-2)",
-							stroke: "var(--color-border)"
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
-							x: "320",
-							y: "186",
-							textAnchor: "middle",
-							fill: "var(--color-fg)",
-							fontSize: "9",
-							fontFamily: "IBM Plex Mono, monospace",
-							children: "SN-F DRAM (0x4000)"
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
-							x: "320",
-							y: "199",
-							textAnchor: "middle",
-							fill: "var(--color-muted)",
-							fontSize: "8",
-							fontFamily: "IBM Plex Mono, monospace",
-							children: [
-								"x=",
-								snap.memA,
-								", y=",
-								snap.memB,
-								" ",
-								snap.hnState === "DIRTY_OWNER" ? "(STALE vs L1!)" : "(CLEAN)"
-							]
-						}),
-						snap.cores.map((c, idx) => {
-							const pos = coreCoords[idx];
-							const boxX = pos.x - 76;
-							const boxY = pos.y - 24;
-							const stroke = c.state === "M" ? "var(--color-bad)" : c.state === "O" ? "var(--color-accent)" : c.state === "E" ? "var(--color-good)" : c.state === "F" ? "var(--color-trace-blb)" : c.state === "S" ? "var(--color-trace-bl)" : "var(--color-border)";
-							return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", { children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
-									x: boxX,
-									y: boxY,
-									width: "152",
-									height: "48",
-									rx: "5",
-									fill: "var(--color-surface-2)",
-									stroke,
-									strokeWidth: "1.5"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
-									x: pos.x - 66,
-									y: boxY + 18,
-									fill: "var(--color-fg)",
-									fontSize: "10",
-									fontFamily: "IBM Plex Mono, monospace",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "rounded-md border border-border bg-bg p-3",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "mb-1 flex items-center justify-between",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									className: "font-mono text-[0.65rem] tracking-[0.14em] text-muted uppercase",
 									children: [
-										"RN-F ",
-										idx,
-										" [",
-										c.state,
-										"]"
+										"Active ",
+										protocol,
+										" State Transition"
 									]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "font-mono text-xs text-accent font-semibold",
+									children: activeEdge
+								})]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+								viewBox: "0 0 360 105",
+								className: "h-auto w-full",
+								role: "img",
+								"aria-label": "Live MOESI state transition highlight",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+										x1: "56",
+										y1: "48",
+										x2: "124",
+										y2: "26",
+										stroke: activeEdge === "I→E" ? "var(--color-good)" : "var(--color-border)",
+										strokeWidth: activeEdge === "I→E" ? 2.5 : 1.2
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+										x1: "56",
+										y1: "58",
+										x2: "124",
+										y2: "80",
+										stroke: activeEdge === "I→S" || activeEdge === "I→F" ? "var(--color-trace-bl)" : "var(--color-border)",
+										strokeWidth: activeEdge === "I→S" || activeEdge === "I→F" ? 2.5 : 1.2
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+										x1: "168",
+										y1: "24",
+										x2: "258",
+										y2: "24",
+										stroke: activeEdge === "E→M" ? "var(--color-good)" : "var(--color-border)",
+										strokeWidth: activeEdge === "E→M" ? 2.8 : 1.2
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+										x1: "168",
+										y1: "74",
+										x2: "258",
+										y2: "30",
+										stroke: activeEdge === "S→M" ? "var(--color-bad)" : "var(--color-border)",
+										strokeWidth: activeEdge === "S→M" ? 2.6 : 1.2,
+										strokeDasharray: "3 2"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+										x1: "280",
+										y1: "42",
+										x2: "280",
+										y2: "66",
+										stroke: activeEdge.includes("O") ? "var(--color-accent)" : "var(--color-border)",
+										strokeWidth: activeEdge.includes("O") ? 2.4 : 1.2
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+										x1: "56",
+										y1: "40",
+										x2: "258",
+										y2: "20",
+										stroke: activeEdge === "I→M" ? "var(--color-bad)" : "var(--color-border)",
+										strokeWidth: activeEdge === "I→M" ? 2.2 : .9,
+										strokeDasharray: "2 2"
+									}),
+									[
+										{
+											id: "I",
+											x: 20,
+											y: 36,
+											col: "var(--color-muted)"
+										},
+										{
+											id: "E",
+											x: 124,
+											y: 10,
+											col: "var(--color-good)"
+										},
+										{
+											id: protocol === "MESIF" ? "S/F" : "S",
+											x: 124,
+											y: 66,
+											col: "var(--color-trace-bl)"
+										},
+										{
+											id: "M",
+											x: 258,
+											y: 10,
+											col: "var(--color-bad)"
+										},
+										{
+											id: protocol === "MOESI" ? "O" : "WB",
+											x: 258,
+											y: 66,
+											col: "var(--color-accent)"
+										}
+									].map((st) => {
+										const isLit = activeEdge.includes(st.id.replace("/F", ""));
+										return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+											x: st.x,
+											y: st.y,
+											width: "44",
+											height: "28",
+											rx: "5",
+											fill: isLit ? st.col : "var(--color-surface-2)",
+											opacity: isLit ? .25 : 1,
+											stroke: st.col,
+											strokeWidth: isLit ? 2 : 1
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+											x: st.x + 22,
+											y: st.y + 18,
+											textAnchor: "middle",
+											fill: isLit ? st.col : "var(--color-fg)",
+											fontSize: "10",
+											fontFamily: "IBM Plex Mono, monospace",
+											fontWeight: "bold",
+											children: st.id
+										})] }, st.id);
+									})
+								]
+							})]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "rounded-md border border-border bg-bg p-3",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "mb-1.5 flex items-center justify-between",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "font-mono text-[0.65rem] tracking-[0.14em] text-muted uppercase",
+										children: "64 B Coherence Atom (PA 0x4000..0x403F)"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "font-mono text-[0.68rem] text-bad",
+										children: scenario === "false_sharing" ? "x & y share 1 line!" : "Single shared block"
+									})]
 								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
-									x: pos.x - 66,
-									y: boxY + 35,
-									fill: "var(--color-muted)",
-									fontSize: "9",
-									fontFamily: "IBM Plex Mono, monospace",
-									children: c.state === "I" ? "x=—  y=—" : `x=${c.valA}  y=${c.valB}`
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "grid grid-cols-8 gap-1",
+									children: [
+										0,
+										1,
+										2,
+										3,
+										4,
+										5,
+										6,
+										7
+									].map((dw) => {
+										const isSlot0 = dw === 0;
+										return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+											className: `rounded border px-1 py-1.5 text-center font-mono text-[0.65rem] ${isSlot0 ? snap.lastModifiedField === "A" ? "border-accent bg-accent/20 text-accent font-bold" : snap.lastModifiedField === "B" ? "border-trace-bl bg-trace-bl/20 text-trace-bl font-bold" : "border-accent/60 bg-surface-2 text-fg" : "border-border bg-surface-2/40 text-muted"}`,
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: ["+0x", (dw * 8).toString(16).padStart(2, "0")] }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+												className: "text-[0.6rem]",
+												children: isSlot0 ? scenario === "false_sharing" ? "x | y" : "x" : "pad"
+											})]
+										}, dw);
+									})
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+									className: "mt-1.5 font-mono text-[0.68rem] text-muted",
+									children: scenario === "false_sharing" ? "Because x (+0x00) & y (+0x04) sit in DW0 of one 64 B line, SWMR invalidates ALL 64 bytes on every write! Fix: alignas(64) puts y at 0x4040." : "Entire 64 B block transitions atomically between M / O / E / S / I across cores."
 								})
-							] }, `node-${idx}`);
+							]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "rounded-md border border-border bg-bg p-3",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "mb-1 flex items-center justify-between font-mono text-[0.68rem]",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									className: "text-muted uppercase",
+									children: [
+										"Cycle Breakdown (",
+										snap.totalCycles,
+										" cyc total)"
+									]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "text-good",
+										children: [snap.localHitCycles, " Hit"]
+									}),
+									" ·",
+									" ",
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "text-bad",
+										children: [snap.stallCycles, " Stall"]
+									})
+								] })]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex h-3 w-full overflow-hidden rounded bg-surface-2",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									style: { width: `${localPct}%` },
+									className: "bg-good transition-all duration-300"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									style: { width: `${stallPct}%` },
+									className: "bg-bad transition-all duration-300"
+								})]
+							})]
 						})
 					]
-				})
+				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 				className: "grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4",
@@ -13591,7 +16331,7 @@ function CoherenceLab() {
 									type: "button",
 									onClick: () => {
 										setPlaying(false);
-										setSnap((prev) => applyCoherenceOp(prev, idx, "R", targetField, protocol));
+										launchAnimatedOp(idx, "R", targetField, protocol);
 									},
 									className: "min-h-9 rounded border border-border bg-surface-2 font-mono text-xs text-fg hover:border-trace-bl",
 									children: ["Read ", targetField === "A" ? "x" : "y"]
@@ -13599,7 +16339,7 @@ function CoherenceLab() {
 									type: "button",
 									onClick: () => {
 										setPlaying(false);
-										setSnap((prev) => applyCoherenceOp(prev, idx, "W", targetField, protocol));
+										launchAnimatedOp(idx, "W", targetField, protocol);
 									},
 									className: "min-h-9 rounded border border-border bg-surface-2 font-mono text-xs text-fg hover:border-accent",
 									children: ["Write ", targetField === "A" ? "x" : "y"]
@@ -13626,7 +16366,7 @@ function CoherenceLab() {
 					["INVALIDATIONS", `${snap.invalidations}`],
 					["LINE PING-PONGS", `${snap.pingPongs}`],
 					["DRAM WRITEBACKS", `${snap.dramWritebacks}`],
-					["NOC HOPS", `${snap.totalHops}`]
+					["NOC HOPS / CYC", `${snap.totalHops}h · ${snap.totalCycles}c`]
 				].map(([k, v]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "rounded-md border border-border bg-bg px-3 py-2",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
@@ -13668,7 +16408,9 @@ function CoherenceLab() {
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: t.flits }),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
 								t.hops,
-								" hops · ",
+								"h · ",
+								t.cycles,
+								" cyc · ",
 								t.dramBytes,
 								"B DRAM"
 							] })
@@ -13682,11 +16424,7 @@ function CoherenceLab() {
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 						type: "button",
 						className: "min-h-11 rounded-md border border-border bg-surface-2 px-4 text-sm text-fg",
-						onClick: () => {
-							setPlaying(false);
-							setSnap(initCoherence());
-							setAutoIdx(0);
-						},
+						onClick: () => resetAll(),
 						children: "Reset"
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
@@ -13695,7 +16433,8 @@ function CoherenceLab() {
 						onClick: () => {
 							setPlaying(false);
 							if (autoIdx < script.length) {
-								stepScript(autoIdx, protocol, scenario);
+								const item = script[autoIdx];
+								launchAnimatedOp(item.core, item.op, item.field, protocol, scenario === "rfo_race" && autoIdx === 2);
 								setAutoIdx((i) => i + 1);
 							}
 						},
@@ -13712,8 +16451,9 @@ function CoherenceLab() {
 						className: "min-h-11 rounded-md bg-accent px-4 text-sm font-medium text-accent-fg",
 						onClick: () => {
 							if (autoIdx >= script.length) {
-								setSnap(initCoherence());
-								setAutoIdx(0);
+								resetAll();
+								window.setTimeout(() => setPlaying(true), 20);
+								return;
 							}
 							setPlaying((p) => !p);
 						},
@@ -20964,6 +23704,9 @@ function ViptLab() {
 	const [mode, setMode] = (0, import_react.useState)("VIPT");
 	const [stage, setStage] = (0, import_react.useState)(3);
 	const [playing, setPlaying] = (0, import_react.useState)(false);
+	const [speed, setSpeed] = (0, import_react.useState)(1);
+	const [pulsePhase, setPulsePhase] = (0, import_react.useState)(1);
+	const rafRef = (0, import_react.useRef)(null);
 	const info = (0, import_react.useMemo)(() => {
 		const waySizeKb = cacheKb / ways;
 		const pageBits = Math.round(Math.log2(pageKb * 1024));
@@ -20989,6 +23732,25 @@ function ViptLab() {
 		ways,
 		pageKb
 	]);
+	const animateStage = (nextStage) => {
+		setStage(nextStage);
+		if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+		setPulsePhase(0);
+		const duration = Math.round(480 / speed);
+		const t0 = performance.now();
+		const tick = (now) => {
+			const p = Math.min(1, (now - t0) / duration);
+			setPulsePhase(p);
+			if (p < 1) rafRef.current = requestAnimationFrame(tick);
+			else rafRef.current = null;
+		};
+		rafRef.current = requestAnimationFrame(tick);
+	};
+	(0, import_react.useEffect)(() => {
+		return () => {
+			if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+		};
+	}, []);
 	(0, import_react.useEffect)(() => {
 		if (!playing) return;
 		const id = window.setInterval(() => {
@@ -20997,11 +23759,23 @@ function ViptLab() {
 					setPlaying(false);
 					return s;
 				}
-				return s + 1;
+				const nxt = s + 1;
+				if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+				setPulsePhase(0);
+				const duration = Math.round(480 / speed);
+				const t0 = performance.now();
+				const tick = (now) => {
+					const p = Math.min(1, (now - t0) / duration);
+					setPulsePhase(p);
+					if (p < 1) rafRef.current = requestAnimationFrame(tick);
+					else rafRef.current = null;
+				};
+				rafRef.current = requestAnimationFrame(tick);
+				return nxt;
 			});
-		}, 800);
+		}, Math.round(850 / speed));
 		return () => window.clearInterval(id);
-	}, [playing]);
+	}, [playing, speed]);
 	const stageNote = mode === "VIPT" ? [
 		"Cycle 0: Effective VA computed by AGU (48-bit VA).",
 		"Cycle 1 (PARALLEL): dTLB translates VPN → PFN at the exact same instant L1D decodes Set Index from low VA bits.",
@@ -21013,6 +23787,8 @@ function ViptLab() {
 		"Cycle 2: Physical Set Index decoded; Tag RAM and Data RAM arrays read.",
 		"Cycle 3: Physical Tag Compare + Way-MUX. Zero aliasing possible, but +1 cycle critical-path penalty vs VIPT."
 	][stage];
+	const sweepX = 128 + stage * 124 + Math.round(pulsePhase * 42);
+	const aliasHazard = info.hasAliasing && mode === "VIPT";
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("section", {
 		id: "lab-vipt",
 		className: "scroll-mt-24 my-10 rounded-lg border border-accent/40 bg-surface",
@@ -21030,16 +23806,34 @@ function ViptLab() {
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 						className: "max-w-2xl text-sm text-muted",
-						children: "Vary Cache Size, Ways, and Page Size across the 4 KB / 16 KB / 64 KB Page Offset boundary to see when Way Size > Page Size forces virtual color bits into the set index."
+						children: "Vary Cache Size, Ways, and Page Size across the 4 KB / 16 KB / 64 KB Page Offset boundary to race VIPT against PIPT and see when Way Size > Page Size forks virtual synonyms into colliding sets."
 					})
-				] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-					className: "font-mono text-xs text-muted",
-					children: [
-						mode,
-						" · cycle ",
-						stage,
-						"/3"
-					]
+				] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex flex-wrap items-center gap-2",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "flex items-center gap-1 rounded border border-border bg-bg p-0.5 font-mono text-[0.68rem]",
+						role: "group",
+						"aria-label": "Playback speed",
+						children: [
+							.25,
+							.5,
+							1,
+							2
+						].map((sp) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: () => setSpeed(sp),
+							className: `whitespace-nowrap rounded px-2 py-1 tabular-nums ${speed === sp ? "bg-accent text-accent-fg font-semibold" : "text-muted hover:text-fg"}`,
+							children: [sp, "×"]
+						}, sp))
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+						className: "font-mono text-xs text-muted tabular-nums",
+						children: [
+							mode,
+							" · cycle ",
+							stage,
+							"/3"
+						]
+					})]
 				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -21129,6 +23923,280 @@ function ViptLab() {
 					})
 				]
 			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "px-4 pt-4",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "rounded-md border border-border bg-bg p-3",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "mb-1.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[0.65rem] tracking-[0.14em] text-muted uppercase",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Animated Pipeline Timing Comparison (VIPT Parallel vs PIPT Serial)" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: mode === "VIPT" ? "text-good" : "text-accent",
+							children: ["Active Track: ", mode]
+						})]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+						viewBox: "0 0 640 162",
+						className: "h-auto w-full",
+						role: "img",
+						"aria-label": "VIPT vs PIPT pipeline race diagram",
+						children: [
+							[
+								"C0: AGU",
+								"C1: TLB / IDX",
+								"C2: CMP / SRAM",
+								"C3: RETIRE / MUX"
+							].map((lbl, c) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+								x1: 120 + c * 124,
+								y1: "14",
+								x2: 120 + c * 124,
+								y2: "152",
+								stroke: "var(--color-border)",
+								strokeDasharray: "3 3"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: 182 + c * 124,
+								y: "14",
+								textAnchor: "middle",
+								fill: stage === c ? "var(--color-accent)" : "var(--color-muted)",
+								fontSize: "9.5",
+								fontWeight: stage === c ? "700" : "400",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: lbl
+							})] }, lbl)),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+								x1: Math.min(610, sweepX),
+								y1: "20",
+								x2: Math.min(610, sweepX),
+								y2: "152",
+								stroke: mode === "VIPT" ? "var(--color-good)" : "var(--color-accent)",
+								strokeWidth: "2",
+								opacity: "0.7"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "14",
+								y: "54",
+								fill: mode === "VIPT" ? "var(--color-good)" : "var(--color-muted)",
+								fontSize: "10.5",
+								fontWeight: "700",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "VIPT (3 cyc)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "126",
+								y: "32",
+								width: "112",
+								height: "36",
+								rx: "4",
+								fill: "var(--color-surface-2)",
+								stroke: stage >= 0 && mode === "VIPT" ? "var(--color-trace-bl)" : "var(--color-border)",
+								opacity: mode === "VIPT" ? 1 : .45
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "182",
+								y: "54",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "9.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "VA = Base + Off"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "250",
+								y: "26",
+								width: "112",
+								height: "22",
+								rx: "3",
+								fill: stage >= 1 && mode === "VIPT" ? "var(--color-trace-blb)" : "var(--color-surface-2)",
+								fillOpacity: stage >= 1 && mode === "VIPT" ? .22 : 1,
+								stroke: stage >= 1 && mode === "VIPT" ? "var(--color-trace-blb)" : "var(--color-border)",
+								opacity: mode === "VIPT" ? 1 : .45
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "306",
+								y: "40",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "8.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "dTLB VPN→PFN"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "250",
+								y: "52",
+								width: "112",
+								height: "22",
+								rx: "3",
+								fill: stage >= 1 && mode === "VIPT" ? "var(--color-good)" : "var(--color-surface-2)",
+								fillOpacity: stage >= 1 && mode === "VIPT" ? .22 : 1,
+								stroke: stage >= 1 && mode === "VIPT" ? "var(--color-good)" : "var(--color-border)",
+								opacity: mode === "VIPT" ? 1 : .45
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "306",
+								y: "66",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "8.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "Set Idx + SRAM∥"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "374",
+								y: "32",
+								width: "112",
+								height: "36",
+								rx: "4",
+								fill: stage >= 2 && mode === "VIPT" ? aliasHazard ? "var(--color-bad)" : "var(--color-good)" : "var(--color-surface-2)",
+								fillOpacity: stage >= 2 && mode === "VIPT" ? .2 : 1,
+								stroke: stage >= 2 && mode === "VIPT" ? aliasHazard ? "var(--color-bad)" : "var(--color-good)" : "var(--color-border)",
+								opacity: mode === "VIPT" ? 1 : .45
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "430",
+								y: "48",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "9",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "Tag CMP + MUX"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "430",
+								y: "61",
+								textAnchor: "middle",
+								fill: aliasHazard ? "var(--color-bad)" : "var(--color-good)",
+								fontSize: "8",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: aliasHazard ? "SYNONYM CHECK!" : "HIT → PRF!"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "498",
+								y: "32",
+								width: "112",
+								height: "36",
+								rx: "4",
+								fill: "var(--color-bg)",
+								stroke: stage >= 3 && mode === "VIPT" ? "var(--color-good)" : "var(--color-border)",
+								strokeDasharray: "4 3",
+								opacity: mode === "VIPT" ? .95 : .45
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "554",
+								y: "54",
+								textAnchor: "middle",
+								fill: stage >= 3 ? "var(--color-good)" : "var(--color-muted)",
+								fontSize: "9",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: aliasHazard ? "Back-Inv Guard" : "1 cyc Saved"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "14",
+								y: "122",
+								fill: mode === "PIPT" ? "var(--color-accent)" : "var(--color-muted)",
+								fontSize: "10.5",
+								fontWeight: "700",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "PIPT (4 cyc)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "126",
+								y: "100",
+								width: "112",
+								height: "36",
+								rx: "4",
+								fill: "var(--color-surface-2)",
+								stroke: stage >= 0 && mode === "PIPT" ? "var(--color-trace-bl)" : "var(--color-border)",
+								opacity: mode === "PIPT" ? 1 : .45
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "182",
+								y: "122",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "9.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "VA = Base + Off"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "250",
+								y: "100",
+								width: "112",
+								height: "36",
+								rx: "4",
+								fill: stage >= 1 && mode === "PIPT" ? "var(--color-trace-blb)" : "var(--color-surface-2)",
+								fillOpacity: stage >= 1 && mode === "PIPT" ? .2 : 1,
+								stroke: stage >= 1 && mode === "PIPT" ? "var(--color-trace-blb)" : "var(--color-border)",
+								opacity: mode === "PIPT" ? 1 : .45
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "306",
+								y: "115",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "9",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "dTLB Serial Only"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "306",
+								y: "128",
+								textAnchor: "middle",
+								fill: "var(--color-bad)",
+								fontSize: "8",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "SRAM Waits PFN"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "374",
+								y: "100",
+								width: "112",
+								height: "36",
+								rx: "4",
+								fill: stage >= 2 && mode === "PIPT" ? "var(--color-accent)" : "var(--color-surface-2)",
+								fillOpacity: stage >= 2 && mode === "PIPT" ? .18 : 1,
+								stroke: stage >= 2 && mode === "PIPT" ? "var(--color-accent)" : "var(--color-border)",
+								opacity: mode === "PIPT" ? 1 : .45
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "430",
+								y: "122",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "9",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "Phys Idx + SRAM"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "498",
+								y: "100",
+								width: "112",
+								height: "36",
+								rx: "4",
+								fill: stage >= 3 && mode === "PIPT" ? "var(--color-good)" : "var(--color-surface-2)",
+								fillOpacity: stage >= 3 && mode === "PIPT" ? .2 : 1,
+								stroke: stage >= 3 && mode === "PIPT" ? "var(--color-good)" : "var(--color-border)",
+								opacity: mode === "PIPT" ? 1 : .45
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "554",
+								y: "116",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "9",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "Tag CMP + MUX"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "554",
+								y: "129",
+								textAnchor: "middle",
+								fill: "var(--color-good)",
+								fontSize: "8",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "Zero Aliasing (+1c)"
+							})
+						]
+					})]
+				})
+			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "p-4",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -21137,14 +24205,14 @@ function ViptLab() {
 						className: "font-mono text-[0.65rem] tracking-[0.14em] text-muted uppercase",
 						children: "Virtual Address boundary vs. Cache Index (64 B lines)"
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
-						viewBox: "0 0 640 160",
+						viewBox: "0 0 640 148",
 						className: "mt-2 h-auto w-full",
 						role: "img",
 						"aria-label": "VIPT page offset boundary",
 						children: [
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
 								x: "20",
-								y: "34",
+								y: "24",
 								width: "290",
 								height: "44",
 								rx: "4",
@@ -21153,7 +24221,7 @@ function ViptLab() {
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
 								x: "165",
-								y: "53",
+								y: "43",
 								textAnchor: "middle",
 								fill: "var(--color-fg)",
 								fontSize: "11",
@@ -21166,7 +24234,7 @@ function ViptLab() {
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
 								x: "165",
-								y: "69",
+								y: "59",
 								textAnchor: "middle",
 								fill: "var(--color-muted)",
 								fontSize: "10",
@@ -21175,7 +24243,7 @@ function ViptLab() {
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
 								x: "316",
-								y: "34",
+								y: "24",
 								width: "304",
 								height: "44",
 								rx: "4",
@@ -21184,7 +24252,7 @@ function ViptLab() {
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
 								x: "468",
-								y: "53",
+								y: "43",
 								textAnchor: "middle",
 								fill: "var(--color-good)",
 								fontSize: "11",
@@ -21199,7 +24267,7 @@ function ViptLab() {
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
 								x: "468",
-								y: "69",
+								y: "59",
 								textAnchor: "middle",
 								fill: "var(--color-muted)",
 								fontSize: "10",
@@ -21208,19 +24276,20 @@ function ViptLab() {
 							}),
 							info.hasAliasing ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
 								x: "245",
-								y: "96",
+								y: "88",
 								width: "71",
-								height: "32",
+								height: "34",
 								rx: "4",
 								fill: "var(--color-bad)",
 								opacity: "0.22",
 								stroke: "var(--color-bad)"
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
 								x: "280",
-								y: "116",
+								y: "109",
 								textAnchor: "middle",
 								fill: "var(--color-bad)",
 								fontSize: "10",
+								fontWeight: "600",
 								fontFamily: "IBM Plex Mono, monospace",
 								children: [
 									"Color (",
@@ -21230,16 +24299,16 @@ function ViptLab() {
 							})] }) : null,
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
 								x: info.hasAliasing ? 316 : 360,
-								y: "96",
+								y: "88",
 								width: info.hasAliasing ? 184 : 140,
-								height: "32",
+								height: "34",
 								rx: "4",
 								fill: "var(--color-surface-2)",
 								stroke: "var(--color-trace-bl)"
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
 								x: info.hasAliasing ? 408 : 430,
-								y: "116",
+								y: "109",
 								textAnchor: "middle",
 								fill: "var(--color-trace-bl)",
 								fontSize: "10",
@@ -21252,16 +24321,16 @@ function ViptLab() {
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
 								x: "506",
-								y: "96",
+								y: "88",
 								width: "114",
-								height: "32",
+								height: "34",
 								rx: "4",
 								fill: "var(--color-surface-2)",
 								stroke: "var(--color-border)"
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
 								x: "563",
-								y: "116",
+								y: "109",
 								textAnchor: "middle",
 								fill: "var(--color-muted)",
 								fontSize: "10",
@@ -21271,32 +24340,147 @@ function ViptLab() {
 						]
 					})]
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "mt-3 grid gap-3 sm:grid-cols-2",
+					className: "mt-3 rounded-md border border-border bg-bg p-3",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "rounded-md border border-border bg-bg px-3 py-2 font-mono text-xs",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "text-muted",
-							children: "Synonym VA1 → PA 0x0012_3400"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-							className: "mt-1 text-fg",
-							children: ["VA1 = 0x7FFF_0000_0400 → Set #", info.va1Set]
+						className: "mb-1 flex flex-wrap items-center justify-between gap-2 font-mono text-[0.65rem] tracking-[0.14em] text-muted uppercase",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Synonym Set-Mapping Visualizer (Two VAs → Single Physical Frame 0x0012_3400)" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+							className: aliasHazard ? "text-bad" : "text-good",
+							children: aliasHazard ? "COLLIDING SETS (SYNONYM HAZARD)" : "CONVERGED ON SINGLE SET"
 						})]
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: `rounded-md border px-3 py-2 font-mono text-xs ${info.hasAliasing && mode === "VIPT" ? "border-bad bg-bad/10" : "border-border bg-bg"}`,
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "text-muted",
-							children: "Synonym VA2 → PA 0x0012_3400"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-							className: "mt-1 text-fg",
-							children: [
-								"VA2 = 0x7FFF_0000_",
-								info.hasAliasing ? "1400" : "0400",
-								" → Set #",
-								mode === "PIPT" ? info.va1Set : info.va2Set,
-								" ",
-								info.hasAliasing && mode === "VIPT" ? "(ALIAS COLLISION!)" : "(SAME SET)"
-							]
-						})]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+						viewBox: "0 0 640 108",
+						className: "h-auto w-full",
+						role: "img",
+						"aria-label": "Synonym collision mapping",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "16",
+								y: "14",
+								width: "176",
+								height: "32",
+								rx: "4",
+								fill: "var(--color-surface-2)",
+								stroke: "var(--color-trace-bl)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "104",
+								y: "34",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "10",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "VA1: 0x7FFF_0000_0400"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "16",
+								y: "62",
+								width: "176",
+								height: "32",
+								rx: "4",
+								fill: "var(--color-surface-2)",
+								stroke: aliasHazard ? "var(--color-bad)" : "var(--color-trace-bl)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+								x: "104",
+								y: "82",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "10",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: ["VA2: 0x7FFF_0000_", info.hasAliasing ? "1400" : "0400"]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+								d: `M 192 30 C 265 30, 290 30, 358 30`,
+								fill: "none",
+								stroke: "var(--color-trace-bl)",
+								strokeWidth: "2.2"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+								d: aliasHazard ? "M 192 78 C 265 78, 290 78, 358 78" : "M 192 78 C 255 78, 285 36, 358 32",
+								fill: "none",
+								stroke: aliasHazard ? "var(--color-bad)" : "var(--color-good)",
+								strokeWidth: "2.2"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "358",
+								y: "14",
+								width: "128",
+								height: "32",
+								rx: "4",
+								fill: "var(--color-surface-2)",
+								stroke: "var(--color-good)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+								x: "422",
+								y: "34",
+								textAnchor: "middle",
+								fill: "var(--color-good)",
+								fontSize: "10",
+								fontWeight: "600",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: ["L1D Set #", info.va1Set]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "358",
+								y: "62",
+								width: "128",
+								height: "32",
+								rx: "4",
+								fill: aliasHazard ? "var(--color-bad)" : "var(--color-bg)",
+								fillOpacity: aliasHazard ? .16 : 1,
+								stroke: aliasHazard ? "var(--color-bad)" : "var(--color-border)",
+								strokeDasharray: aliasHazard ? void 0 : "4 3"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "422",
+								y: "82",
+								textAnchor: "middle",
+								fill: aliasHazard ? "var(--color-bad)" : "var(--color-muted)",
+								fontSize: "10",
+								fontWeight: aliasHazard ? "600" : "400",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: aliasHazard ? `L1D Set #${info.va2Set} (DUP!)` : "Unused Set"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+								d: "M 486 30 L 522 54",
+								stroke: "var(--color-good)",
+								strokeWidth: "2"
+							}),
+							aliasHazard ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+								d: "M 486 78 L 522 54",
+								stroke: "var(--color-bad)",
+								strokeWidth: "2",
+								strokeDasharray: "4 3"
+							}) : null,
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "522",
+								y: "32",
+								width: "104",
+								height: "44",
+								rx: "5",
+								fill: "var(--color-surface-2)",
+								stroke: aliasHazard ? "var(--color-bad)" : "var(--color-good)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "574",
+								y: "51",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "9.5",
+								fontWeight: "600",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "PA 0x0012_3400"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "574",
+								y: "66",
+								textAnchor: "middle",
+								fill: aliasHazard ? "var(--color-bad)" : "var(--color-good)",
+								fontSize: "8.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: aliasHazard ? "2 Dirty Copies!" : "1 Coherent Line"
+							})
+						]
 					})]
 				})]
 			}),
@@ -21330,7 +24514,7 @@ function ViptLab() {
 						className: "min-h-11 rounded-md border border-border bg-surface-2 px-4 text-sm text-fg",
 						onClick: () => {
 							setPlaying(false);
-							setStage(0);
+							animateStage(0);
 						},
 						children: "Reset"
 					}),
@@ -21339,7 +24523,7 @@ function ViptLab() {
 						className: "min-h-11 rounded-md border border-border bg-surface-2 px-4 text-sm text-fg",
 						onClick: () => {
 							setPlaying(false);
-							setStage((n) => Math.min(3, n + 1));
+							animateStage(Math.min(3, stage + 1));
 						},
 						children: "Step Forward"
 					}),
@@ -21347,7 +24531,7 @@ function ViptLab() {
 						type: "button",
 						className: "min-h-11 rounded-md bg-accent px-4 text-sm font-medium text-accent-fg",
 						onClick: () => {
-							if (stage >= 3) setStage(0);
+							if (stage >= 3) animateStage(0);
 							setPlaying((p) => !p);
 						},
 						children: playing ? "Pause" : "Auto-Play"
@@ -22116,10 +25300,10 @@ function Topic57() {
 					" in covered working set with zero extra TLB transistors!"
 				] })]
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Layer, {
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Layer, {
 				n: 5,
 				title: "Visual diagram or interactive simulator",
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DiagramFrame, {
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(DiagramFrame, {
 					title: "2-Level TLB Hierarchy with PCID/ASID Tagging",
 					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
 						viewBox: "0 0 640 120",
@@ -22253,7 +25437,79 @@ function Topic57() {
 							})
 						]
 					})
-				})
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DiagramFrame, {
+					title: "Context-Switch IPC: Full CR3 Flush Sawtooth vs. 12-Bit PCID/ASID Residency",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+						viewBox: "0 0 640 112",
+						className: "h-auto w-full",
+						role: "img",
+						"aria-label": "PCID vs untagged TLB flush IPC",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+								x1: "44",
+								y1: "88",
+								x2: "610",
+								y2: "88",
+								stroke: "var(--color-border)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("line", {
+								x1: "44",
+								y1: "16",
+								x2: "44",
+								y2: "88",
+								stroke: "var(--color-border)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("polyline", {
+								fill: "none",
+								stroke: "var(--color-good)",
+								strokeWidth: "2.2",
+								points: "48,26 190,26 195,34 210,26 390,26 395,34 410,26 600,26"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("polyline", {
+								fill: "none",
+								stroke: "var(--color-bad)",
+								strokeWidth: "2.2",
+								points: "48,26 188,26 192,78 245,42 388,26 392,78 450,40 600,28"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "192",
+								y: "102",
+								textAnchor: "middle",
+								fill: "var(--color-muted)",
+								fontSize: "8.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "Ctx Switch #1"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "392",
+								y: "102",
+								textAnchor: "middle",
+								fill: "var(--color-muted)",
+								fontSize: "8.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "Ctx Switch #2"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "598",
+								y: "20",
+								textAnchor: "end",
+								fill: "var(--color-good)",
+								fontSize: "8.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "With PCID/ASID (Hot TLB Kept)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "275",
+								y: "72",
+								textAnchor: "middle",
+								fill: "var(--color-bad)",
+								fontSize: "8.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "No PCID: Cold Page-Walk Storm"
+							})
+						]
+					})
+				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Layer, {
 				n: 6,
@@ -23659,10 +26915,10 @@ function Topic62() {
 					" global stall!)."
 				] })]
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Layer, {
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Layer, {
 				n: 5,
 				title: "Visual diagram or interactive simulator",
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DiagramFrame, {
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(DiagramFrame, {
 					title: "Store Buffer Reordering in TSO vs. Barrier Enforcement",
 					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
 						viewBox: "0 0 640 125",
@@ -23744,7 +27000,125 @@ function Topic62() {
 							})
 						]
 					})
-				})
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DiagramFrame, {
+					title: "One-Way Barrier Half-Fences (LDAR / STLR) vs. Bidirectional Full Fence (DMB SY / MFENCE)",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+						viewBox: "0 0 640 112",
+						className: "h-auto w-full",
+						role: "img",
+						"aria-label": "One-way acquire release vs full memory barrier",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "20",
+								y: "16",
+								width: "186",
+								height: "78",
+								rx: "5",
+								fill: "var(--color-surface-2)",
+								stroke: "var(--color-good)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "113",
+								y: "36",
+								textAnchor: "middle",
+								fill: "var(--color-good)",
+								fontSize: "9.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "Acquire (LDAR)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "113",
+								y: "56",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "8.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "Older ops MAY sink ↓"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "113",
+								y: "74",
+								textAnchor: "middle",
+								fill: "var(--color-bad)",
+								fontSize: "8.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "Younger R/W BLOCKED ↑"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "227",
+								y: "16",
+								width: "186",
+								height: "78",
+								rx: "5",
+								fill: "var(--color-surface-2)",
+								stroke: "var(--color-trace-bl)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "320",
+								y: "36",
+								textAnchor: "middle",
+								fill: "var(--color-trace-bl)",
+								fontSize: "9.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "Release (STLR)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "320",
+								y: "56",
+								textAnchor: "middle",
+								fill: "var(--color-bad)",
+								fontSize: "8.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "Older R/W BLOCKED ↓"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "320",
+								y: "74",
+								textAnchor: "middle",
+								fill: "var(--color-fg)",
+								fontSize: "8.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "Younger ops MAY hoist ↑"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+								x: "434",
+								y: "16",
+								width: "186",
+								height: "78",
+								rx: "5",
+								fill: "var(--color-surface-2)",
+								stroke: "var(--color-accent)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "527",
+								y: "36",
+								textAnchor: "middle",
+								fill: "var(--color-accent)",
+								fontSize: "9.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "Full Fence (DMB / MFENCE)"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "527",
+								y: "56",
+								textAnchor: "middle",
+								fill: "var(--color-bad)",
+								fontSize: "8.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "All Older Drain Completely"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+								x: "527",
+								y: "74",
+								textAnchor: "middle",
+								fill: "var(--color-bad)",
+								fontSize: "8.5",
+								fontFamily: "IBM Plex Mono, monospace",
+								children: "No Younger Ops Speculate"
+							})
+						]
+					})
+				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Layer, {
 				n: 6,
@@ -23791,6 +27165,2238 @@ function Topic62() {
 		]
 	});
 }
+var QUESTIONS = [
+	{
+		id: "q-m1-sram",
+		moduleNum: 1,
+		moduleName: "Memory Fundamentals",
+		topicNum: 3,
+		topicAnchor: "t03",
+		difficulty: "Principal",
+		title: "6T SRAM Read-Upset Under High-VT Corner",
+		scenario: "At the slow-NMOS / fast-PMOS (SNFP) corner at 0.55 V Vmin, a 6T SRAM cell storing Q=0 flips to Q=1 during a Read-0 cycle as soon as WL asserts. Which transistor sizing failure explains this read disturb?",
+		options: [
+			"Pull-up PMOS (PU) is stronger than Access NMOS (AX), preventing BL discharge",
+			"Cell Ratio (W_PD / W_AX) is too low (< 1.2), lifting internal node Q above the inverter trip point V_M",
+			"Bitline precharge PMOS stayed ON during WL assertion, clamping BLB to VDD",
+			"Write-enable driver over-drove BLB below GND via capacitive coupling"
+		],
+		correctIdx: 1,
+		equation: "CR = (W_PD / L_PD) / (W_AX / L_AX) >= 1.5  =>  V_Q(read) = VDD * R_PD / (R_PD + R_AX) < V_M",
+		rootCause: "During Read-0, BL is precharged at VDD while Q=0. Pull-down NMOS (PD) and Access NMOS (AX) form a resistive voltage divider. If CR is too small, current from BL raises Q above the opposite inverter's switching threshold V_M, destructively flipping the bistable latch.",
+		schematic: "sram_read_upset"
+	},
+	{
+		id: "q-m1-ddr",
+		moduleNum: 1,
+		moduleName: "Memory Fundamentals",
+		topicNum: 5,
+		topicAnchor: "t05",
+		difficulty: "Staff",
+		title: "DDR5 Row-Buffer Thrashing Latency Cliff",
+		scenario: "A single thread streams 64-byte strides across 32 threads hitting different 4 KB pages in the same DDR5 bank group (tRP=14 ns, tRCD=14 ns, tCAS=14 ns, same-row hit=14 ns). Why does effective bank latency jump from 14 ns to 42 ns?",
+		options: [
+			"Every access pays tCAS only because open-page policy stays active",
+			"Each conflicting row forces PRE (tRP) + ACT (tRCD) + RD (tCAS) = 42 ns serialized command sequence",
+			"tREFI refresh consumes 66% of total DRAM bank cycles",
+			"DRAM DLL relocks on every column address change"
+		],
+		correctIdx: 1,
+		equation: "t_row_miss = tRP (14 ns) + tRCD (14 ns) + tCAS (14 ns) = 42 ns  (3x row-hit penalty)",
+		rootCause: "An open row buffer holds one row per bank. When requests to different rows land in the same bank, the memory controller must Precharge the bitlines (tRP), Activate the new row into sense amps (tRCD), and issue Column Read (tCAS)—tripling per-access latency.",
+		schematic: "ddr_row_miss"
+	},
+	{
+		id: "q-m1-tile",
+		moduleNum: 1,
+		moduleName: "Memory Fundamentals",
+		topicNum: 6,
+		topicAnchor: "t06",
+		difficulty: "Staff",
+		title: "GEMM Cache-Blocked Tile Sizing",
+		scenario: "You are sizing a square double-precision matrix tile (B x B doubles, 8 B each) for C += A * B inside a 32 KB 8-way L1D cache where three active tiles (A_tile, B_tile, C_tile) must remain simultaneously hot without capacity thrash. What is the safe upper bound on B?",
+		options: [
+			"B = 64 (each matrix tile = 32 KB)",
+			"B = 36 (3 * 36^2 * 8 B = 31.1 KB, safe against L1D conflict margin)",
+			"B = 32 (3 * 32^2 * 8 B = 24.0 KB, leaving ~25% headroom for stack and associativity skew)",
+			"B = 128 (hardware prefetcher hides capacity misses)"
+		],
+		correctIdx: 2,
+		equation: "3 * B^2 * 8 B <= 0.75 * 32 KB = 24,576 B  =>  B <= sqrt(1024) = 32",
+		rootCause: "Holding all three working blocks in a 32 KB L1D requires 3*B^2*8 <= 32 KB. B=36 uses 31.1 KB (95% fill), triggering self-interference/OS-page conflict misses; B=32 (24 KB, 75% occupancy) gives deterministic residency inside an 8-way L1D.",
+		schematic: "blocking_vs_tile"
+	},
+	{
+		id: "q-m2-phased",
+		moduleNum: 2,
+		moduleName: "Cache Fundamentals",
+		topicNum: 10,
+		topicAnchor: "t10",
+		difficulty: "Principal",
+		title: "Phased L2/L3 Lookup vs. Parallel L1D Energy Budget",
+		scenario: "A 2 MB 16-way L2 cache burns 1.8 W excess dynamic power when firing all 16 data-array sub-banks in parallel with Tag RAM. How does switching L2 to a phased lookup change energy and cycle timing?",
+		options: [
+			"Data-array dynamic read energy drops ~16x (only 1 hit way activates), at the cost of +1–2 cycles hit latency",
+			"Tag-array energy drops 16x while hit latency decreases by 1 cycle",
+			"Way-select MUX is eliminated completely",
+			"Miss bandwidth to L3 doubles automatically"
+		],
+		correctIdx: 0,
+		equation: "E_parallel = 16 * E_data_way + 16 * E_tag  vs.  E_phased = 1 * E_data_way + 16 * E_tag (-93% Data Energy)",
+		rootCause: "L1D reads Tag and all Data ways in parallel to hit 4-cycle load-to-use latency. At L2/L3, latency tolerance is higher (+1–2 cyc acceptable), so Tag RAM + XOR comparators resolve the one-hot hit vector first and pulse WL/SAE on ONLY the winning Data way.",
+		schematic: "phased_vs_parallel"
+	},
+	{
+		id: "q-m2-overhead",
+		moduleNum: 2,
+		moduleName: "Cache Fundamentals",
+		topicNum: 13,
+		topicAnchor: "t13",
+		difficulty: "Principal",
+		title: "Exact Physical SRAM Overhead of 32 KB 8-Way L1D",
+		scenario: "Calculate the per-way metadata overhead for a 32 KB, 8-way, 64 B-line cache on a 40-bit PA machine with Valid (1b), Dirty (1b), MESI state (2b), and SECDED ECC (8b per 64-bit QWord + 1b tag parity). How many total tag+meta bits accompany each 512-bit data line?",
+		options: [
+			"28 bits total per line (just the PA tag)",
+			"97 bits total per line (28b Tag + 1b TagParity + 4b State + 64b DataECC across 8 QWords)",
+			"48 bits total per line (Tag + MESI)",
+			"128 bits total per line"
+		],
+		correctIdx: 1,
+		equation: "Index=log2(32KB/(64*8))=6b, Off=6b => Tag=40-12=28b; Meta=28+1(par)+1(V)+1(D)+2(MESI)+8*8(ECC)=97b (~18.9% overhead)",
+		rootCause: "Architects frequently overlook per-64b-word SECDED ECC (8 check bits x 8 QWords = 64b) plus tag parity and coherence bits. Together with the 28-bit physical tag, metadata adds ~97 bits per 512-bit payload (~18.9% extra SRAM cells).",
+		schematic: "tag_overhead"
+	},
+	{
+		id: "q-m2-wayhalt",
+		moduleNum: 2,
+		moduleName: "Cache Fundamentals",
+		topicNum: 17,
+		topicAnchor: "t17",
+		difficulty: "Fellow",
+		title: "Way-Halting SRAM Power Optimization",
+		scenario: "An ultra-low-power 8-way L1D cannot afford a full extra cycle for phased lookup, yet wants to cut full tag-comparator and data-array switching power by >80%. How does a Way-Halting cache achieve zero extra hit cycles?",
+		options: [
+			"It drops associativity to 1-way during low-power modes",
+			"A tiny 4-bit CAM pre-tag slice checks low tag bits in parallel with Row Decoder WL setup, halting mismatched ways BEFORE main sense amps fire",
+			"It turns off Valid bits on odd ways",
+			"It forwards all loads through the Store Buffer"
+		],
+		correctIdx: 1,
+		equation: "P_match_false = (1/2)^4 = 6.25%  =>  ~93.75% of wrong ways halted before main Tag/Data SA fires",
+		rootCause: "A 4-bit pre-tag CAM per way matches Tag[3:0] during the Row Decoder phase. Roughly 15/16 of non-matching ways are immediately gated off (halted) before the 24-bit upper Tag Sense Amps and Data Sense Amps consume dynamic bitline discharge energy.",
+		schematic: "way_halting"
+	},
+	{
+		id: "q-m3-srrip",
+		moduleNum: 3,
+		moduleName: "Cache Operations & Policies",
+		topicNum: 23,
+		topicAnchor: "t23",
+		difficulty: "Principal",
+		title: "Streaming Scan Resistance: True LRU vs. SRRIP",
+		scenario: "A 4-way LLC holds a 3-way working set that is reused every 500 cycles, while a video decoder streams a 16 MB sequential buffer through the same sets. Why does True LRU drop to 0% hit rate while 2-bit SRRIP preserves the hot working set?",
+		options: [
+			"LRU uses fewer state bits per set than SRRIP",
+			"LRU inserts new streaming lines at MRU (position 0), flushing hot lines down to LRU; SRRIP inserts with RRPV=2 (long-ish), evicting un-reused scan lines before RRPV=0 hot lines",
+			"SRRIP bypasses all writes automatically",
+			"LRU cannot evict dirty lines without a writeback buffer"
+		],
+		correctIdx: 1,
+		equation: "SRRIP insert RRPV = 2^(M)-2 = 2; Hit promotes RRPV -> 0; Victim sweep evicts RRPV=3 first",
+		rootCause: "Under True LRU, any un-reused sequential scan marches across all 4 ways and evicts genuinely hot data. SRRIP inserts incoming misses with RRPV=2 (near-distant) and only promotes lines to RRPV=0 on a second hit, causing streaming lines to self-evict while hot lines survive.",
+		schematic: "srrip_scan"
+	},
+	{
+		id: "q-m3-amat",
+		moduleNum: 3,
+		moduleName: "Cache Operations & Policies",
+		topicNum: 28,
+		topicAnchor: "t28",
+		difficulty: "Principal",
+		title: "Recursive AMAT vs. OoO Memory-Level Parallelism",
+		scenario: "A core has L1 hit=4 cyc (5% local miss), L2 hit=14 cyc (20% local miss), DRAM=200 cyc. On a dependent pointer chase (MLP=1), AMAT = 4 + 0.05*(14 + 0.20*200) = 6.7 cyc. On a vector loop achieving MLP=4 parallel misses, what happens to effective stall per miss?",
+		options: [
+			"DRAM latency shrinks from 200 cyc to 50 cyc physically",
+			"4 independent 200-cyc DRAM misses overlap in flight across MSHRs, dividing the exposed miss penalty by MLP (~4x) to ~50 cyc/miss",
+			"L1 hit latency drops from 4 cycles to 1 cycle",
+			"Write-back traffic to DRAM drops by 75%"
+		],
+		correctIdx: 1,
+		equation: "AMAT_OoO ~ T_L1 + (MR_L1 / MLP) * (T_L2 + MR_L2 * T_DRAM) = 4 + (0.05/4)*(54) = 4.68 cyc",
+		rootCause: "Classical AMAT assumes sequential blocking misses (MLP=1). Out-of-order cores with non-blocking MSHRs overlap independent L2/DRAM latencies in parallel, amortizing the global miss penalty across concurrent outstanding requests.",
+		schematic: "amat_mlp"
+	},
+	{
+		id: "q-m3-write",
+		moduleNum: 3,
+		moduleName: "Cache Operations & Policies",
+		topicNum: 24,
+		topicAnchor: "t24",
+		difficulty: "Staff",
+		title: "Write-Through Bus Saturation Without Coalescing",
+		scenario: "A 16-core SoC uses a Write-Through L1D without a Write-Coalescing Buffer. Each core executes a tight byte-store loop updating a local histogram bucket at 1 store/cycle (4 GHz). What happens to the L2/NoC write port?",
+		options: [
+			"Stores coalesce automatically inside L1D Data RAM",
+			"16 cores x 4B/cyc = 64 B/cyc (256 GB/s) of unmerged fine-grain writes saturate L2 request queues and stall every core's Store Buffer",
+			"Dirty bits in L1D accumulate until eviction",
+			"L1D hit latency doubles to 8 cycles"
+		],
+		correctIdx: 1,
+		equation: "BW_WT = N_cores * f_clk * StoreRate = 16 * 4 GHz * 4 B = 256 GB/s raw write-through traffic",
+		rootCause: "Write-Through forwards every scalar store downstream immediately. Without a Write-Back dirty bit or Write-Combining Buffer to absorb repeated overwrites on hot cache lines, the downstream L2 interface chokes on redundant store traffic.",
+		schematic: "wt_coalesce_hazard"
+	},
+	{
+		id: "q-m4-4kalias",
+		moduleNum: 4,
+		moduleName: "Cache Microarchitecture",
+		topicNum: 34,
+		topicAnchor: "t34",
+		difficulty: "Fellow",
+		title: "False 4 KB Partial-Address Aliasing Replay Storm",
+		scenario: "A tight loop writes to array A[i] (0x7000_1080) and immediately loads array B[i] (0x7000_9080 — 32 KB apart, identical PA[11:0] = 0x080). Performance collapses by 3.5x on a speculative OoO core even though A and B never overlap. Why?",
+		options: [
+			"The 32 KB distance exceeds the L1D capacity",
+			"The Load-Store Queue disambiguator initially compares only bits [11:0] before TLB resolves, misidentifying a false store-to-load dependency and triggering Store-Queue replay flushes",
+			"VIPT cache aliasing invalidates both lines in L1D",
+			"SECDED ECC flags a bit-flip on bit 15"
+		],
+		correctIdx: 1,
+		equation: "Addr_Store[11:0] == Addr_Load[11:0] (0x080 == 0x080)  =>  False 4K-Alias Pipeline Replay (~15 cyc penalty)",
+		rootCause: "Because full 40-bit PAs are unavailable at early AGU cycle, fast LSQ comparators hash on VA[11:0] (4 KB offset). Stores and loads separated by exact 4 KB multiples collide on [11:0], stalling the load or flushing speculative execution until the predictor learns to suppress false disambiguation.",
+		schematic: "lsq_4k_alias"
+	},
+	{
+		id: "q-m4-bank",
+		moduleNum: 4,
+		moduleName: "Cache Microarchitecture",
+		topicNum: 36,
+		topicAnchor: "t36",
+		difficulty: "Principal",
+		title: "Dual-Load L1D Bank Conflict Under SIMD Gather",
+		scenario: "A core supports 2 loads/cycle via 8 interleaved 1R1W SRAM banks indexed by PA[5:3] (8 bytes/bank). An AVX-512 gather issues two loads to 0x1008 and 0x1048 in the same cycle. Why does Load #2 replay?",
+		options: [
+			"0x1008 and 0x1048 map to different cache sets",
+			"Both addresses have PA[5:3] = 0b001 (Bank 1), colliding on Bank 1's single read port while Banks 0,2..7 sit idle",
+			"Store Buffer blocks dual loads on odd addresses",
+			"MSHR #0 coalesced both loads"
+		],
+		correctIdx: 1,
+		equation: "Bank(0x1008) = (0x1008 >> 3) & 7 = 1;  Bank(0x1048) = (0x1048 >> 3) & 7 = 1  => Structural Bank Conflict",
+		rootCause: "Interleaved 1R1W banks give pseudo-multiport bandwidth ONLY when concurrent loads hit distinct banks. Stride-64B (line-aligned) gathers land on identical PA[5:3] bank bits, forcing arbitration and a 1-cycle replay for the losing load.",
+		schematic: "bank_conflict"
+	},
+	{
+		id: "q-m4-ecc",
+		moduleNum: 4,
+		moduleName: "Cache Microarchitecture",
+		topicNum: 40,
+		topicAnchor: "t40",
+		difficulty: "Principal",
+		title: "Alpha-Particle Multi-Bit Upset (MBU) Defeating SECDED",
+		scenario: "A single neutron strike flips 2 physically adjacent SRAM bitcells in the same L2 word, causing SECDED ECC to report an uncorrectable DUE crash. How do SRAM macro designers defeat spatial MBU without paying double ECC area?",
+		options: [
+			"Increase Vdd above 1.2 V across the cache",
+			"Physical 4-way or 8-way Column Bit-Interleaving (MUX4/MUX8) scatters logical bits of one word across physically separated columns, converting a 2-bit physical burst into two independent 1-bit SECDED errors",
+			"Replace SECDED with single-bit odd parity",
+			"Disable hardware prefetching"
+		],
+		correctIdx: 1,
+		equation: "Physical distance >= MUX_fold * Cell_Pitch  =>  2-bit burst maps to 1 bit in Word A + 1 bit in Word B (both corrected)",
+		rootCause: "Single-bit Error Correction Double-bit Error Detection (SECDED) corrects 1 bit per 64b word. By interleaving column bits of 4 logical words side by side (W0[0], W1[0], W2[0], W3[0]), any adjacent physical upset flips at most 1 bit per ECC codeword, keeping both words 100% correctable.",
+		schematic: "secded_mbu"
+	},
+	{
+		id: "q-m5-nuca",
+		moduleNum: 5,
+		moduleName: "Advanced Cache Architecture",
+		topicNum: 42,
+		topicAnchor: "t42",
+		difficulty: "Principal",
+		title: "Why Hashed S-NUCA Slices Defeat Mesh Hotspots",
+		scenario: "In a 32-core 2D mesh L3, naive address-range partitioning maps sequential 16 MB array allocations onto just two physical L3/HN-F slices, causing severe NoC congestion. How does XOR slice hashing fix this?",
+		options: [
+			"It forces all cores to share one global L1D",
+			"An irreversible XOR hash of upper PA bits spreads consecutive 64 B lines uniformly across all 32 L3/HN-F slices, balancing mesh bisection bandwidth",
+			"It increases cache line size to 4 KB",
+			"It moves coherence directories into DRAM"
+		],
+		correctIdx: 1,
+		equation: "Slice_ID = Hash(PA[39:6]) mod N_slices  (every 64B increment routes to a pseudo-random mesh tile)",
+		rootCause: "Contiguous physical pages allocate sequentially in DRAM. Without XOR-folded PA hashing in the Home-Node mapper, hot arrays hotspot a single mesh tile and saturate its local injection port and POCQ serialization queue.",
+		schematic: "nuca_slice_hash"
+	},
+	{
+		id: "q-m5-nine",
+		moduleNum: 5,
+		moduleName: "Advanced Cache Architecture",
+		topicNum: 43,
+		topicAnchor: "t43",
+		difficulty: "Fellow",
+		title: "Strict Inclusion Back-Invalidation Hazard",
+		scenario: "A 4-core CPU uses a Strictly Inclusive 4-way L3. An L3 set fills up and evicts clean line X to make room for streaming video data, even though Core 0 has line X hot in L1D in state Modified (M). What mandatory action preserves strict inclusion?",
+		options: [
+			"Silently drop X from L3 and let Core 0 keep M in L1D",
+			"L3 must send a Back-Invalidation snoop (SnpUnique) to Core 0, flushing dirty X out of L1D and stalling Core 0 on a future L1D access",
+			"Promote X directly into Core 0's Store Buffer",
+			"Switch L3 to Write-Through mode dynamically"
+		],
+		correctIdx: 1,
+		equation: "Inclusion Invariant: (L1 U L2) subset of L3  =>  L3 Evict(X) forces Back-Invalidate(L1/L2, X)",
+		rootCause: "Strict inclusion requires every line in L1/L2 to also exist in L3 so L3 acts as the coherence directory. Consequently, an L3 conflict eviction MUST back-invalidate active L1/L2 lines—wasting capacity (inclusion shadow) and causing unexpected L1D stalls. Modern CPUs use Non-Inclusive (NINE) + Snoop Filters to avoid this.",
+		schematic: "nine_back_inv"
+	},
+	{
+		id: "q-m5-false-share",
+		moduleNum: 5,
+		moduleName: "Advanced Cache Architecture",
+		topicNum: 52,
+		topicAnchor: "t52",
+		difficulty: "Staff",
+		title: "False Sharing 64-Byte Coherency Ping-Pong",
+		scenario: "Core 0 increments stats.rx_pkts (+0x00) and Core 1 increments stats.tx_pkts (+0x04) in a tight loop on an AMBA CHI mesh. Neither thread reads the other's counter, yet throughput scales at 0.12x instead of 2.0x. Why?",
+		options: [
+			"MOESI state O refuses shared reads on adjacent words",
+			"Coherence tracks 64 B lines, not 4 B words: each write forces ReadUnique/SnpUnique invalidation across the mesh, causing continuous M <-> I ownership bounce",
+			"The Store Buffer cannot forward 32-bit integers",
+			"TLB shootdowns trigger on every counter increment"
+		],
+		correctIdx: 1,
+		equation: "T_iter(false_share) ~ 45–90 cyc coherence RFO  vs.  T_iter(padded 64B/128B) = 1–4 cyc L1D M-hit",
+		rootCause: "Single-Writer Multiple-Reader (SWMR) coherence operates at 64-byte cache-line granularity (and spatial prefetchers often pair 128 B). Putting independent thread-hot variables in the same 64 B line forces endless RFO invalidation storms; alignas(64) or alignas(128) restores full parallel L1D Modified hits.",
+		schematic: "false_sharing_mesh"
+	},
+	{
+		id: "q-m6-vipt",
+		moduleNum: 6,
+		moduleName: "Virtual Memory & Cache Interaction",
+		topicNum: 59,
+		topicAnchor: "t59",
+		difficulty: "Principal",
+		title: "VIPT Virtual Color-Bit Synonym Collision",
+		scenario: "An architect proposes a 64 KB, 4-way, 64 B-line VIPT L1D on an OS with 4 KB pages. How many virtual color bits leak out of the invariant page offset into the cache set index, and what bug occurs if ignored?",
+		options: [
+			"0 color bits; 64 KB 4-way VIPT is always synonym-free at 4 KB pages",
+			"2 color bits (VA[13:12]); two virtual synonyms mapping the same PA can reside in 4 different L1D sets simultaneously, creating duplicate dirty copies",
+			"4 color bits; every tag compare fails on kernel pages",
+			"1 color bit; solved automatically by setting Valid=0"
+		],
+		correctIdx: 1,
+		equation: "Way_Size = 64 KB / 4 = 16 KB > Page_Size (4 KB)  =>  Color_Bits = log2(16 KB / 4 KB) = 2 bits (VA[13:12])",
+		rootCause: "With 4 KB pages, only VA[11:0] are invariant across VA->PA translation. A 16 KB way needs 14 index+offset bits ([13:0]), so bits [13:12] come from the untranslated VPN. Two virtual addresses aliasing one PA can map to different sets, risking silent data corruption without hardware synonym back-invalidation or 8-way+ associativity (Way <= 4 KB).",
+		schematic: "vipt_color_alias"
+	},
+	{
+		id: "q-m6-tso",
+		moduleNum: 6,
+		moduleName: "Virtual Memory & Cache Interaction",
+		topicNum: 62,
+		topicAnchor: "t62",
+		difficulty: "Fellow",
+		title: "Dekker / SB Litmus Test Under x86-TSO",
+		scenario: "Initial: [x]=0, [y]=0. Core 0 runs { ST [x]=1; LD r1=[y] } while Core 1 runs { ST [y]=1; LD r2=[x] }. Even on coherent x86-TSO hardware with full MESI coherence, both cores can observe (r1==0, r2==0). Why does coherence NOT prevent this?",
+		options: [
+			"MESI allows dirty writes to remain invisible forever in DRAM",
+			"Each core buffers its own store in its private FIFO Store Buffer and speculatively executes the younger load ahead of draining the store to global L1D coherence",
+			"Store-to-load forwarding bypasses the wrong variable",
+			"TSO permits Store-Store reordering globally"
+		],
+		correctIdx: 1,
+		equation: "TSO relaxes W -> R (younger read overtakes buffered store); MFENCE / lock xchg drains SB before Load",
+		rootCause: "Coherence governs ordering on ONE address across caches, whereas Memory Consistency governs multi-address interleaving including CPU Store Buffers. In TSO, each core's younger load reads L1D (seeing 0) while its own older store still sits buffered in its private Store Buffer waiting to acquire M. Inserting MFENCE (or DMB SY on ARM) drains the SB first.",
+		schematic: "tso_sb_litmus"
+	},
+	{
+		id: "q-m6-pcid",
+		moduleNum: 6,
+		moduleName: "Virtual Memory & Cache Interaction",
+		topicNum: 57,
+		topicAnchor: "t57",
+		difficulty: "Principal",
+		title: "PCID/ASID Context-Switch Immunity vs. Cross-Core Shootdown",
+		scenario: "Enabling 12-bit PCID/ASID tags eliminates CR3/TTBR0 context-switch TLB flushes on single-core scheduling. Yet when Thread A frees/unmaps a shared mmap page on Core 0 while Thread B runs on Core 1, what expensive operation is STILL mandatory?",
+		options: [
+			"Flushing all 8 L1D ways via WBINVD",
+			"An inter-processor interrupt (IPI) TLB Shootdown forcing remote cores with matching ASID/PFN to execute INVLPG / TLBI and acknowledge via DSB",
+			"Re-hashing all L3 NUCA slices",
+			"Resetting the hardware stride prefetcher"
+		],
+		correctIdx: 1,
+		equation: "Remote Unmap Cost ~ IPI Trap + TLBI/INVLPG Broadcast + DSB Sync (~1,500–4,000 cycles)",
+		rootCause: "TLBs are NOT hardware-coherent on traditional x86 (or require dedicated DVM broadcast packets on ARM CHI). PCID prevents local stale hits across processes, but cross-core PTE invalidation still requires OS-driven IPI TLB shootdowns (or ARM CHI DVM/Broadcast TLBI) before freeing the physical frame.",
+		schematic: "pcid_tlb_shootdown"
+	}
+];
+function QuizSchematic({ kind, verified }) {
+	const accent = verified ? "var(--color-good)" : "var(--color-bad)";
+	const badgeText = verified ? "VERIFIED FIX / PATH" : "FAULT / SCENARIO PROBE";
+	switch (kind) {
+		case "sram_read_upset": return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+			viewBox: "0 0 640 120",
+			className: "h-auto w-full",
+			role: "img",
+			"aria-label": "6T SRAM read upset schematic",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "16",
+					y: "16",
+					width: "608",
+					height: "88",
+					rx: "6",
+					fill: "var(--color-surface)",
+					stroke: "var(--color-border)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+					x: "28",
+					y: "34",
+					fill: accent,
+					fontSize: "9.5",
+					fontWeight: "700",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: [
+						badgeText,
+						": ",
+						verified ? "CR = W_PD / W_AX >= 1.5 keeps Q < V_M" : "Low CR lifts Q=0 above trip point V_M!"
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "34",
+					y: "48",
+					width: "90",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-surface-2)",
+					stroke: "var(--color-trace-bl)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "79",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-trace-bl)",
+					fontSize: "10",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "BL = 0.55 V"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+					d: "M 124 67 L 208 67",
+					stroke: accent,
+					strokeWidth: "2.5"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "208",
+					y: "48",
+					width: "110",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-surface-2)",
+					stroke: accent
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "263",
+					y: "65",
+					textAnchor: "middle",
+					fill: "var(--color-fg)",
+					fontSize: "9.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "AX NMOS (R_AX)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "263",
+					y: "79",
+					textAnchor: "middle",
+					fill: accent,
+					fontSize: "8.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "Divider Current →"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+					d: "M 318 67 L 382 67",
+					stroke: accent,
+					strokeWidth: "2.5"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("circle", {
+					cx: "382",
+					cy: "67",
+					r: "14",
+					fill: "var(--color-surface-2)",
+					stroke: accent,
+					strokeWidth: "2"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "382",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-fg)",
+					fontSize: "10",
+					fontWeight: "700",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "Q"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+					d: "M 396 67 L 456 67",
+					stroke: "var(--color-good)",
+					strokeWidth: "2.2"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "456",
+					y: "48",
+					width: "140",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-surface-2)",
+					stroke: "var(--color-good)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "526",
+					y: "65",
+					textAnchor: "middle",
+					fill: "var(--color-fg)",
+					fontSize: "9.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "PD NMOS → GND"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "526",
+					y: "79",
+					textAnchor: "middle",
+					fill: "var(--color-good)",
+					fontSize: "8.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: verified ? "Strong PD holds V_Q < V_M" : "Weak PD -> V_Q > V_M"
+				})
+			]
+		});
+		case "ddr_row_miss": return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+			viewBox: "0 0 640 120",
+			className: "h-auto w-full",
+			role: "img",
+			"aria-label": "DDR5 row miss timing",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "16",
+					y: "16",
+					width: "608",
+					height: "88",
+					rx: "6",
+					fill: "var(--color-surface)",
+					stroke: "var(--color-border)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+					x: "28",
+					y: "34",
+					fill: accent,
+					fontSize: "9.5",
+					fontWeight: "700",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: [
+						badgeText,
+						": ",
+						verified ? "tRP (14ns) + tRCD (14ns) + tCAS (14ns) = 42 ns" : "Open Row Conflict inside Bank Group"
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "34",
+					y: "48",
+					width: "175",
+					height: "36",
+					rx: "4",
+					fill: "var(--color-bad)",
+					fillOpacity: "0.16",
+					stroke: "var(--color-bad)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "121",
+					y: "70",
+					textAnchor: "middle",
+					fill: "var(--color-bad)",
+					fontSize: "10",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "PRE (tRP = 14 ns)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "220",
+					y: "48",
+					width: "175",
+					height: "36",
+					rx: "4",
+					fill: "var(--color-accent)",
+					fillOpacity: "0.16",
+					stroke: "var(--color-accent)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "307",
+					y: "70",
+					textAnchor: "middle",
+					fill: "var(--color-accent)",
+					fontSize: "10",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "ACT (tRCD = 14 ns)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "406",
+					y: "48",
+					width: "190",
+					height: "36",
+					rx: "4",
+					fill: "var(--color-good)",
+					fillOpacity: "0.16",
+					stroke: "var(--color-good)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "501",
+					y: "70",
+					textAnchor: "middle",
+					fill: "var(--color-good)",
+					fontSize: "10",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "RD (tCAS = 14 ns) → 42ns"
+				})
+			]
+		});
+		case "blocking_vs_tile": return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+			viewBox: "0 0 640 120",
+			className: "h-auto w-full",
+			role: "img",
+			"aria-label": "GEMM cache tiling footprint",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "16",
+					y: "16",
+					width: "608",
+					height: "88",
+					rx: "6",
+					fill: "var(--color-surface)",
+					stroke: "var(--color-border)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+					x: "28",
+					y: "34",
+					fill: accent,
+					fontSize: "9.5",
+					fontWeight: "700",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: [
+						badgeText,
+						": ",
+						verified ? "3 x 32x32 x 8B = 24 KB <= 32 KB (75% Safe Residency)" : "3 Hot Tiles Competing in 32 KB 8-Way L1D"
+					]
+				}),
+				[
+					[
+						"A_tile (32x32)",
+						"8.0 KB",
+						36,
+						"var(--color-trace-bl)"
+					],
+					[
+						"B_tile (32x32)",
+						"8.0 KB",
+						196,
+						"var(--color-trace-blb)"
+					],
+					[
+						"C_tile (32x32)",
+						"8.0 KB",
+						356,
+						"var(--color-good)"
+					],
+					[
+						"Stack + Skew",
+						"8.0 KB Margin",
+						516,
+						"var(--color-accent)"
+					]
+				].map(([lbl, sz, x, col]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", { children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+						x: Number(x),
+						y: "48",
+						width: "108",
+						height: "38",
+						rx: "4",
+						fill: "var(--color-surface-2)",
+						stroke: String(col)
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+						x: Number(x) + 54,
+						y: "65",
+						textAnchor: "middle",
+						fill: "var(--color-fg)",
+						fontSize: "9.5",
+						fontFamily: "IBM Plex Mono, monospace",
+						children: lbl
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+						x: Number(x) + 54,
+						y: "79",
+						textAnchor: "middle",
+						fill: String(col),
+						fontSize: "9",
+						fontFamily: "IBM Plex Mono, monospace",
+						children: sz
+					})
+				] }, String(lbl)))
+			]
+		});
+		case "phased_vs_parallel": return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+			viewBox: "0 0 640 120",
+			className: "h-auto w-full",
+			role: "img",
+			"aria-label": "Phased L2 lookup",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "16",
+					y: "16",
+					width: "608",
+					height: "88",
+					rx: "6",
+					fill: "var(--color-surface)",
+					stroke: "var(--color-border)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+					x: "28",
+					y: "34",
+					fill: accent,
+					fontSize: "9.5",
+					fontWeight: "700",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: [
+						badgeText,
+						": ",
+						verified ? "Phase 1: 16x Tag -> One-Hot -> Phase 2: Fire ONLY 1 Data Way (-93% Power)" : "Parallel 16-way Data Read Burns 15 Wasted Ways"
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "34",
+					y: "48",
+					width: "170",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-surface-2)",
+					stroke: "var(--color-trace-bl)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "119",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-fg)",
+					fontSize: "10",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "C1: 16x Tag + XOR"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+					d: "M 204 67 L 264 67",
+					stroke: accent,
+					strokeWidth: "2.5"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "264",
+					y: "48",
+					width: "140",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-surface-2)",
+					stroke: accent
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "334",
+					y: "71",
+					textAnchor: "middle",
+					fill: accent,
+					fontSize: "10",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "One-Hot Hit[5]=1"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+					d: "M 404 67 L 456 67",
+					stroke: "var(--color-good)",
+					strokeWidth: "2.5"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "456",
+					y: "48",
+					width: "150",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-surface-2)",
+					stroke: "var(--color-good)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "531",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-good)",
+					fontSize: "10",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "C2: Read Way 5 Only"
+				})
+			]
+		});
+		case "tag_overhead": return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+			viewBox: "0 0 640 120",
+			className: "h-auto w-full",
+			role: "img",
+			"aria-label": "SRAM bit budget breakdown",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "16",
+					y: "16",
+					width: "608",
+					height: "88",
+					rx: "6",
+					fill: "var(--color-surface)",
+					stroke: "var(--color-border)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+					x: "28",
+					y: "34",
+					fill: accent,
+					fontSize: "9.5",
+					fontWeight: "700",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: [
+						badgeText,
+						": ",
+						verified ? "97 Metadata Bits / 512 Data Bits (~18.9% Area Overhead)" : "Per-Line SRAM Macro Bit Anatomy"
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "32",
+					y: "48",
+					width: "330",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-surface-2)",
+					stroke: "var(--color-trace-bl)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "197",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-fg)",
+					fontSize: "10",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "Data Array: 512 bits (8 x 64b QWords)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "370",
+					y: "48",
+					width: "108",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-surface-2)",
+					stroke: "var(--color-accent)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "424",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-accent)",
+					fontSize: "9.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "Tag 28b + 5b Meta"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "486",
+					y: "48",
+					width: "122",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-surface-2)",
+					stroke: "var(--color-good)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "547",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-good)",
+					fontSize: "9.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "ECC 64b (8x8b)"
+				})
+			]
+		});
+		case "way_halting": return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+			viewBox: "0 0 640 120",
+			className: "h-auto w-full",
+			role: "img",
+			"aria-label": "Way halting 4-bit pre-tag CAM",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "16",
+					y: "16",
+					width: "608",
+					height: "88",
+					rx: "6",
+					fill: "var(--color-surface)",
+					stroke: "var(--color-border)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+					x: "28",
+					y: "34",
+					fill: accent,
+					fontSize: "9.5",
+					fontWeight: "700",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: [
+						badgeText,
+						": ",
+						verified ? "4b Pre-Match Gates 15/16 Mismatched Ways Before Main Sense Amp" : "Pre-Match Guard During Row WL Setup"
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "34",
+					y: "48",
+					width: "160",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-surface-2)",
+					stroke: "var(--color-trace-bl)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "114",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-fg)",
+					fontSize: "10",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "4b Pre-Tag CAM∥WL"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+					d: "M 194 67 L 244 67",
+					stroke: accent,
+					strokeWidth: "2.5"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "244",
+					y: "48",
+					width: "170",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-surface-2)",
+					stroke: "var(--color-bad)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "329",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-bad)",
+					fontSize: "9.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "Mismatch → HALT WL"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "434",
+					y: "48",
+					width: "172",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-surface-2)",
+					stroke: "var(--color-good)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "520",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-good)",
+					fontSize: "9.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "Match → Fire Tag+Data SA"
+				})
+			]
+		});
+		case "srrip_scan": return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+			viewBox: "0 0 640 120",
+			className: "h-auto w-full",
+			role: "img",
+			"aria-label": "SRRIP scan resistance vs LRU",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "16",
+					y: "16",
+					width: "608",
+					height: "88",
+					rx: "6",
+					fill: "var(--color-surface)",
+					stroke: "var(--color-border)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+					x: "28",
+					y: "34",
+					fill: accent,
+					fontSize: "9.5",
+					fontWeight: "700",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: [
+						badgeText,
+						": ",
+						verified ? "SRRIP Inserts Scan Lines at RRPV=2 (Self-Evict at 3), Protecting RRPV=0 Hot Set" : "16 MB Stream Sweeping Through 4-Way Set"
+					]
+				}),
+				[
+					[
+						"W0: Hot A",
+						"RRPV=0 (Safe)",
+						34,
+						"var(--color-good)"
+					],
+					[
+						"W1: Hot B",
+						"RRPV=0 (Safe)",
+						178,
+						"var(--color-good)"
+					],
+					[
+						"W2: Hot C",
+						"RRPV=1 (Safe)",
+						322,
+						"var(--color-trace-bl)"
+					],
+					[
+						"W3: Stream",
+						"RRPV=2→3 Evict",
+						466,
+						"var(--color-bad)"
+					]
+				].map(([t, s, x, c]) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", { children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+						x: Number(x),
+						y: "48",
+						width: "136",
+						height: "38",
+						rx: "4",
+						fill: "var(--color-surface-2)",
+						stroke: String(c)
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+						x: Number(x) + 68,
+						y: "64",
+						textAnchor: "middle",
+						fill: "var(--color-fg)",
+						fontSize: "9.5",
+						fontFamily: "IBM Plex Mono, monospace",
+						children: t
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+						x: Number(x) + 68,
+						y: "79",
+						textAnchor: "middle",
+						fill: String(c),
+						fontSize: "9",
+						fontFamily: "IBM Plex Mono, monospace",
+						children: s
+					})
+				] }, String(t)))
+			]
+		});
+		case "amat_mlp": return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+			viewBox: "0 0 640 120",
+			className: "h-auto w-full",
+			role: "img",
+			"aria-label": "MLP 4 parallel DRAM misses",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "16",
+					y: "16",
+					width: "608",
+					height: "88",
+					rx: "6",
+					fill: "var(--color-surface)",
+					stroke: "var(--color-border)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+					x: "28",
+					y: "34",
+					fill: accent,
+					fontSize: "9.5",
+					fontWeight: "700",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: [
+						badgeText,
+						": ",
+						verified ? "MLP=4 Overlaps 4x200 cyc Misses -> 50 cyc Effective Penalty/Miss" : "Pointer Chase (MLP=1) vs OoO MSHR Parallel (MLP=4)"
+					]
+				}),
+				[
+					0,
+					1,
+					2,
+					3
+				].map((i) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "42",
+					y: 46 + i * 14,
+					width: "260",
+					height: "10",
+					rx: "2",
+					fill: "var(--color-good)",
+					opacity: .45 + i * .14
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+					x: "316",
+					y: 54 + i * 14,
+					fill: "var(--color-fg)",
+					fontSize: "8.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: [
+						"MSHR#",
+						i,
+						": 200 cyc DRAM overlapped"
+					]
+				})] }, i))
+			]
+		});
+		case "wt_coalesce_hazard": return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+			viewBox: "0 0 640 120",
+			className: "h-auto w-full",
+			role: "img",
+			"aria-label": "Write through saturation",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "16",
+					y: "16",
+					width: "608",
+					height: "88",
+					rx: "6",
+					fill: "var(--color-surface)",
+					stroke: "var(--color-border)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+					x: "28",
+					y: "34",
+					fill: accent,
+					fontSize: "9.5",
+					fontWeight: "700",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: [
+						badgeText,
+						": ",
+						verified ? "16 Cores x 4B/cyc = 256 GB/s Chokes L2 Without Write-Coalescing" : "Unmerged Scalar Stores Flooding L2 Bus"
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "34",
+					y: "48",
+					width: "160",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-surface-2)",
+					stroke: "var(--color-bad)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "114",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-bad)",
+					fontSize: "9.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "16x Core 4B/cyc"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+					d: "M 194 67 L 294 67",
+					stroke: "var(--color-bad)",
+					strokeWidth: "4",
+					strokeDasharray: "6 3"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "294",
+					y: "48",
+					width: "310",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-bad)",
+					fillOpacity: "0.14",
+					stroke: "var(--color-bad)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "449",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-bad)",
+					fontSize: "9.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "L2 Queue Full → Store Buffer Backpressure"
+				})
+			]
+		});
+		case "lsq_4k_alias": return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+			viewBox: "0 0 640 120",
+			className: "h-auto w-full",
+			role: "img",
+			"aria-label": "LSQ 4K aliasing hazard",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "16",
+					y: "16",
+					width: "608",
+					height: "88",
+					rx: "6",
+					fill: "var(--color-surface)",
+					stroke: "var(--color-border)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+					x: "28",
+					y: "34",
+					fill: accent,
+					fontSize: "9.5",
+					fontWeight: "700",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: [
+						badgeText,
+						": ",
+						verified ? "PA[11:0]=0x080 Match Triggers False Speculative Store-Load Replay" : "0x...1080 vs 0x...9080 (32 KB Apart)"
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "34",
+					y: "48",
+					width: "190",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-surface-2)",
+					stroke: "var(--color-trace-bl)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "129",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-fg)",
+					fontSize: "9.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "ST 0x...1[080]"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "242",
+					y: "48",
+					width: "160",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-bad)",
+					fillOpacity: "0.16",
+					stroke: "var(--color-bad)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "322",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-bad)",
+					fontSize: "9.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "CMP [11:0] == 0x080!"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "420",
+					y: "48",
+					width: "186",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-surface-2)",
+					stroke: "var(--color-accent)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "513",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-accent)",
+					fontSize: "9.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "LD 0x...9[080] Replay!"
+				})
+			]
+		});
+		case "bank_conflict": return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+			viewBox: "0 0 640 120",
+			className: "h-auto w-full",
+			role: "img",
+			"aria-label": "L1D bank conflict",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "16",
+					y: "16",
+					width: "608",
+					height: "88",
+					rx: "6",
+					fill: "var(--color-surface)",
+					stroke: "var(--color-border)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+					x: "28",
+					y: "34",
+					fill: accent,
+					fontSize: "9.5",
+					fontWeight: "700",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: [
+						badgeText,
+						": ",
+						verified ? "Both PA[5:3] == 0b001 Collide on Bank 1 (1R1W Port)" : "Dual SIMD Load Port Arbitration"
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "34",
+					y: "48",
+					width: "170",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-surface-2)",
+					stroke: "var(--color-good)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "119",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-good)",
+					fontSize: "9.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "LD0 0x1008 → Bank 1"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "224",
+					y: "48",
+					width: "170",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-surface-2)",
+					stroke: "var(--color-bad)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "309",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-bad)",
+					fontSize: "9.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "LD1 0x1048 → Bank 1"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "414",
+					y: "48",
+					width: "192",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-bad)",
+					fillOpacity: "0.16",
+					stroke: "var(--color-bad)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "510",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-bad)",
+					fontSize: "9.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "Bank 1 Busy → LD1 Stalls"
+				})
+			]
+		});
+		case "secded_mbu": return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+			viewBox: "0 0 640 120",
+			className: "h-auto w-full",
+			role: "img",
+			"aria-label": "4-way bit interleaving for MBU",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "16",
+					y: "16",
+					width: "608",
+					height: "88",
+					rx: "6",
+					fill: "var(--color-surface)",
+					stroke: "var(--color-border)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+					x: "28",
+					y: "34",
+					fill: accent,
+					fontSize: "9.5",
+					fontWeight: "700",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: [
+						badgeText,
+						": ",
+						verified ? "MUX4 Interleaving Turns 2-Bit Burst Into 2 Independent 1-Bit SECDED Fixes" : "Adjacent Neutron Upset Across Physical Columns"
+					]
+				}),
+				[
+					"W0[0]",
+					"W1[0]",
+					"W2[0]",
+					"W3[0]",
+					"W0[1]",
+					"W1[1]"
+				].map((cell, i) => {
+					const hit = i === 1 || i === 2;
+					return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("g", { children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+							x: 42 + i * 94,
+							y: "48",
+							width: "84",
+							height: "38",
+							rx: "4",
+							fill: hit ? "var(--color-accent)" : "var(--color-surface-2)",
+							fillOpacity: hit ? .2 : 1,
+							stroke: hit ? "var(--color-accent)" : "var(--color-border)"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+							x: 84 + i * 94,
+							y: "66",
+							textAnchor: "middle",
+							fill: "var(--color-fg)",
+							fontSize: "10",
+							fontFamily: "IBM Plex Mono, monospace",
+							children: cell
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+							x: 84 + i * 94,
+							y: "80",
+							textAnchor: "middle",
+							fill: hit ? "var(--color-good)" : "var(--color-muted)",
+							fontSize: "8.5",
+							fontFamily: "IBM Plex Mono, monospace",
+							children: hit ? "1b Fixed!" : "Clean"
+						})
+					] }, cell);
+				})
+			]
+		});
+		case "nuca_slice_hash": return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+			viewBox: "0 0 640 120",
+			className: "h-auto w-full",
+			role: "img",
+			"aria-label": "NUCA slice XOR hashing",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "16",
+					y: "16",
+					width: "608",
+					height: "88",
+					rx: "6",
+					fill: "var(--color-surface)",
+					stroke: "var(--color-border)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+					x: "28",
+					y: "34",
+					fill: accent,
+					fontSize: "9.5",
+					fontWeight: "700",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: [
+						badgeText,
+						": ",
+						verified ? "XOR PA Hash Uniformly Distributes Sequential Lines Across All L3/HN-F Tiles" : "Linear Mapping vs XOR Slice Hashing"
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "34",
+					y: "48",
+					width: "160",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-surface-2)",
+					stroke: "var(--color-trace-bl)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "114",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-fg)",
+					fontSize: "9.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "Seq 64B PA[39:6]"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+					d: "M 194 67 L 244 67",
+					stroke: accent,
+					strokeWidth: "2.5"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "244",
+					y: "48",
+					width: "124",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-surface-2)",
+					stroke: "var(--color-accent)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "306",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-accent)",
+					fontSize: "9.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "XOR Hash Tree"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "394",
+					y: "48",
+					width: "212",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-surface-2)",
+					stroke: "var(--color-good)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "500",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-good)",
+					fontSize: "9.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "Slice 0..31 Balanced Mesh"
+				})
+			]
+		});
+		case "nine_back_inv": return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+			viewBox: "0 0 640 120",
+			className: "h-auto w-full",
+			role: "img",
+			"aria-label": "Inclusion back-invalidation",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "16",
+					y: "16",
+					width: "608",
+					height: "88",
+					rx: "6",
+					fill: "var(--color-surface)",
+					stroke: "var(--color-border)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+					x: "28",
+					y: "34",
+					fill: accent,
+					fontSize: "9.5",
+					fontWeight: "700",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: [
+						badgeText,
+						": ",
+						verified ? "Inclusive L3 Victim Forces SnpUnique Back-Invalidation of Hot L1D M Line" : "Strict Inclusion Victim vs Hot Private L1D"
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "34",
+					y: "48",
+					width: "160",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-surface-2)",
+					stroke: "var(--color-bad)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "114",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-bad)",
+					fontSize: "9.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "L3 Evicts X (Conflict)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+					d: "M 194 67 L 264 67",
+					stroke: "var(--color-bad)",
+					strokeWidth: "2.5"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "264",
+					y: "48",
+					width: "170",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-bad)",
+					fillOpacity: "0.16",
+					stroke: "var(--color-bad)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "349",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-bad)",
+					fontSize: "9.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "SnpUnique Back-Inv →"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "454",
+					y: "48",
+					width: "152",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-surface-2)",
+					stroke: "var(--color-accent)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "530",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-fg)",
+					fontSize: "9.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "C0 L1D Flush + Stall"
+				})
+			]
+		});
+		case "false_sharing_mesh": return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+			viewBox: "0 0 640 120",
+			className: "h-auto w-full",
+			role: "img",
+			"aria-label": "False sharing ping-pong",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "16",
+					y: "16",
+					width: "608",
+					height: "88",
+					rx: "6",
+					fill: "var(--color-surface)",
+					stroke: "var(--color-border)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+					x: "28",
+					y: "34",
+					fill: accent,
+					fontSize: "9.5",
+					fontWeight: "700",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: [
+						badgeText,
+						": ",
+						verified ? "rx(+0x00) & tx(+0x04) Share 64B Line → Endless M ↔ I Mesh RFO Ping-Pong" : "False Sharing Across Two Cores"
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "34",
+					y: "48",
+					width: "150",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-surface-2)",
+					stroke: "var(--color-bad)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "109",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-fg)",
+					fontSize: "9.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "C0 Write +0x00 (M)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+					d: "M 184 61 L 456 61",
+					stroke: "var(--color-bad)",
+					strokeWidth: "2.2"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+					d: "M 456 75 L 184 75",
+					stroke: "var(--color-accent)",
+					strokeWidth: "2.2"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "320",
+					y: "57",
+					textAnchor: "middle",
+					fill: "var(--color-bad)",
+					fontSize: "8.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "RFO / SnpUnique Bounce (45–90 cyc)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "456",
+					y: "48",
+					width: "150",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-surface-2)",
+					stroke: "var(--color-accent)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "531",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-fg)",
+					fontSize: "9.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "C1 Write +0x04 (I→M)"
+				})
+			]
+		});
+		case "vipt_color_alias": return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+			viewBox: "0 0 640 120",
+			className: "h-auto w-full",
+			role: "img",
+			"aria-label": "VIPT 2 color bits hazard",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "16",
+					y: "16",
+					width: "608",
+					height: "88",
+					rx: "6",
+					fill: "var(--color-surface)",
+					stroke: "var(--color-border)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+					x: "28",
+					y: "34",
+					fill: accent,
+					fontSize: "9.5",
+					fontWeight: "700",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: [
+						badgeText,
+						": ",
+						verified ? "VA[13:12] Leaks 2 Color Bits → 4 Potential Colliding L1D Sets per PA" : "64 KB 4-Way VIPT @ 4 KB Pages"
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "34",
+					y: "48",
+					width: "128",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-bad)",
+					fillOpacity: "0.18",
+					stroke: "var(--color-bad)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "98",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-bad)",
+					fontSize: "9.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "Color VA[13:12]"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "172",
+					y: "48",
+					width: "220",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-surface-2)",
+					stroke: "var(--color-trace-bl)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "282",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-trace-bl)",
+					fontSize: "9.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "Page Offset Idx VA[11:6]"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "402",
+					y: "48",
+					width: "204",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-surface-2)",
+					stroke: "var(--color-good)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "504",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-good)",
+					fontSize: "9.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "8-Way Shrinks Way to 8/4 KB"
+				})
+			]
+		});
+		case "tso_sb_litmus": return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+			viewBox: "0 0 640 120",
+			className: "h-auto w-full",
+			role: "img",
+			"aria-label": "TSO Store Buffer litmus test",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "16",
+					y: "16",
+					width: "608",
+					height: "88",
+					rx: "6",
+					fill: "var(--color-surface)",
+					stroke: "var(--color-border)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+					x: "28",
+					y: "34",
+					fill: accent,
+					fontSize: "9.5",
+					fontWeight: "700",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: [
+						badgeText,
+						": ",
+						verified ? "Private FIFO Store Buffers Let Younger Loads Bypass Older Buffered Stores → (0,0)" : "TSO Store-Load Bypass"
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "34",
+					y: "48",
+					width: "250",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-surface-2)",
+					stroke: "var(--color-accent)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "159",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-fg)",
+					fontSize: "9.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "C0: ST [x]=1 in SB; LD [y]→0"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "356",
+					y: "48",
+					width: "250",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-surface-2)",
+					stroke: "var(--color-trace-bl)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "481",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-fg)",
+					fontSize: "9.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "C1: ST [y]=1 in SB; LD [x]→0"
+				})
+			]
+		});
+		case "pcid_tlb_shootdown": return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
+			viewBox: "0 0 640 120",
+			className: "h-auto w-full",
+			role: "img",
+			"aria-label": "TLB shootdown IPI",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "16",
+					y: "16",
+					width: "608",
+					height: "88",
+					rx: "6",
+					fill: "var(--color-surface)",
+					stroke: "var(--color-border)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("text", {
+					x: "28",
+					y: "34",
+					fill: accent,
+					fontSize: "9.5",
+					fontWeight: "700",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: [
+						badgeText,
+						": ",
+						verified ? "munmap() Requires Cross-Core IPI + INVLPG/TLBI + Sync (~2,000+ cyc)" : "Non-Coherent Private TLBs"
+					]
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "34",
+					y: "48",
+					width: "160",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-surface-2)",
+					stroke: "var(--color-trace-bl)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "114",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-fg)",
+					fontSize: "9.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "C0 Unmap → IPI"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", {
+					d: "M 194 67 L 264 67",
+					stroke: "var(--color-bad)",
+					strokeWidth: "2.4"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "264",
+					y: "48",
+					width: "170",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-bad)",
+					fillOpacity: "0.14",
+					stroke: "var(--color-bad)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "349",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-bad)",
+					fontSize: "9.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "C1..CN INVLPG + DSB"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("rect", {
+					x: "454",
+					y: "48",
+					width: "152",
+					height: "38",
+					rx: "4",
+					fill: "var(--color-surface-2)",
+					stroke: "var(--color-good)"
+				}),
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("text", {
+					x: "530",
+					y: "71",
+					textAnchor: "middle",
+					fill: "var(--color-good)",
+					fontSize: "9.5",
+					fontFamily: "IBM Plex Mono, monospace",
+					children: "Ack → Free PFN"
+				})
+			]
+		});
+	}
+}
+var STORAGE_KEY = "st-principal-quiz-v1";
+function PrincipalQuiz({ onJumpToTopic }) {
+	const [modFilter, setModFilter] = (0, import_react.useState)(0);
+	const [qIndex, setQIndex] = (0, import_react.useState)(0);
+	const [answers, setAnswers] = (0, import_react.useState)({});
+	(0, import_react.useEffect)(() => {
+		try {
+			const raw = localStorage.getItem(STORAGE_KEY);
+			if (raw) {
+				const parsed = JSON.parse(raw);
+				if (parsed && typeof parsed === "object") setAnswers(parsed);
+			}
+		} catch {}
+	}, []);
+	const persistAnswers = (next) => {
+		setAnswers(next);
+		try {
+			localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+		} catch {}
+	};
+	const filtered = (0, import_react.useMemo)(() => modFilter === 0 ? QUESTIONS : QUESTIONS.filter((q) => q.moduleNum === modFilter), [modFilter]);
+	const safeIdx = Math.min(qIndex, Math.max(0, filtered.length - 1));
+	const cur = filtered[safeIdx] ?? QUESTIONS[0];
+	const selected = answers[cur.id];
+	const isAnswered = typeof selected === "number";
+	const isCorrect = isAnswered && selected === cur.correctIdx;
+	const stats = (0, import_react.useMemo)(() => {
+		let totalAnswered = 0;
+		let totalCorrect = 0;
+		const perMod = {
+			1: {
+				total: 0,
+				answered: 0,
+				correct: 0
+			},
+			2: {
+				total: 0,
+				answered: 0,
+				correct: 0
+			},
+			3: {
+				total: 0,
+				answered: 0,
+				correct: 0
+			},
+			4: {
+				total: 0,
+				answered: 0,
+				correct: 0
+			},
+			5: {
+				total: 0,
+				answered: 0,
+				correct: 0
+			},
+			6: {
+				total: 0,
+				answered: 0,
+				correct: 0
+			}
+		};
+		for (const q of QUESTIONS) {
+			perMod[q.moduleNum].total += 1;
+			const a = answers[q.id];
+			if (typeof a === "number") {
+				totalAnswered += 1;
+				perMod[q.moduleNum].answered += 1;
+				if (a === q.correctIdx) {
+					totalCorrect += 1;
+					perMod[q.moduleNum].correct += 1;
+				}
+			}
+		}
+		return {
+			totalAnswered,
+			totalCorrect,
+			perMod
+		};
+	}, [answers]);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+		className: "mx-auto max-w-4xl px-4 py-8 md:px-8",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "font-mono text-xs tracking-[0.16em] text-accent uppercase",
+						children: "Principal Verification Bench · 18 Silicon Scenarios · Modules 1–6"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
+						className: "mt-1 text-2xl font-semibold tracking-tight text-fg md:text-3xl",
+						children: "Architectural Quiz & Immediate Schematic Verification"
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "mt-2 max-w-2xl text-sm text-muted",
+						children: "Diagnose timing corners, bit-budgets, coherence races, and memory-model litmus bugs. Selecting an option immediately verifies the hardware schematic and first-principles equation."
+					})
+				] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex items-center gap-3",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "rounded-md border border-border bg-surface px-3.5 py-2 text-right font-mono",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "text-[0.65rem] text-muted uppercase",
+							children: "Verified Score"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+							className: "text-base font-semibold text-fg tabular-nums",
+							children: [
+								stats.totalCorrect,
+								" / ",
+								QUESTIONS.length,
+								" ",
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									className: "text-xs text-muted",
+									children: [
+										"(",
+										stats.totalAnswered,
+										" tried)"
+									]
+								})
+							]
+						})]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						type: "button",
+						onClick: () => {
+							persistAnswers({});
+							setQIndex(0);
+						},
+						className: "inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border bg-surface-2 px-3 text-xs font-mono text-fg hover:border-accent",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(RotateCcw, { className: "size-3.5" }), "Reset Exam"]
+					})]
+				})]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "mt-5 flex flex-wrap items-center gap-1.5 rounded-lg border border-border bg-surface p-1.5",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					type: "button",
+					onClick: () => {
+						setModFilter(0);
+						setQIndex(0);
+					},
+					className: `min-h-9 rounded px-3 font-mono text-xs transition-colors ${modFilter === 0 ? "bg-accent text-accent-fg font-semibold" : "text-muted hover:text-fg"}`,
+					children: [
+						"All Modules (",
+						QUESTIONS.length,
+						")"
+					]
+				}), [
+					1,
+					2,
+					3,
+					4,
+					5,
+					6
+				].map((m) => {
+					const pm = stats.perMod[m];
+					return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						type: "button",
+						onClick: () => {
+							setModFilter(m);
+							setQIndex(0);
+						},
+						className: `min-h-9 rounded px-3 font-mono text-xs transition-colors tabular-nums ${modFilter === m ? "bg-accent text-accent-fg font-semibold" : "text-muted hover:text-fg"}`,
+						children: [
+							"M",
+							m,
+							" (",
+							pm.correct,
+							"/",
+							pm.total,
+							")"
+						]
+					}, m);
+				})]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "mt-4 flex flex-wrap gap-1.5",
+				children: filtered.map((q, idx) => {
+					const ans = answers[q.id];
+					const done = typeof ans === "number";
+					const ok = done && ans === q.correctIdx;
+					return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						type: "button",
+						onClick: () => setQIndex(idx),
+						className: `min-h-9 rounded border px-2.5 font-mono text-xs transition-colors tabular-nums ${idx === safeIdx ? "border-accent bg-accent/15 text-fg font-semibold" : done ? ok ? "border-good/50 bg-good/10 text-good" : "border-bad/50 bg-bad/10 text-bad" : "border-border bg-surface text-muted hover:text-fg"}`,
+						children: [
+							"Q",
+							idx + 1,
+							" · T",
+							String(q.topicNum).padStart(2, "0")
+						]
+					}, q.id);
+				})
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("article", {
+				className: "mt-5 rounded-lg border border-border bg-surface p-5 md:p-6",
+				children: [
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-muted",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", { children: [
+							"Module ",
+							cur.moduleNum,
+							": ",
+							cur.moduleName,
+							" · Topic ",
+							String(cur.topicNum).padStart(2, "0"),
+							" · ",
+							cur.difficulty,
+							" Level"
+						] }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "tabular-nums",
+							children: [
+								"Scenario ",
+								safeIdx + 1,
+								" of ",
+								filtered.length
+							]
+						})]
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+						className: "mt-2 text-xl font-semibold text-fg",
+						children: cur.title
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+						className: "mt-2 text-sm leading-relaxed text-fg/95 md:text-[0.97rem]",
+						children: cur.scenario
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "mt-4",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(QuizSchematic, {
+							kind: cur.schematic,
+							verified: isAnswered
+						})
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "mt-5 space-y-2.5",
+						role: "radiogroup",
+						"aria-label": cur.title,
+						children: cur.options.map((opt, idx) => {
+							const picked = selected === idx;
+							const rightOpt = idx === cur.correctIdx;
+							let tone = "border-border bg-bg text-fg hover:border-accent";
+							if (isAnswered) {
+								if (rightOpt) tone = "border-good bg-good/10 text-fg";
+								else if (picked) tone = "border-bad bg-bad/10 text-fg";
+								else tone = "border-border bg-bg/60 text-muted opacity-75";
+							}
+							return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								type: "button",
+								onClick: () => persistAnswers({
+									...answers,
+									[cur.id]: idx
+								}),
+								className: `flex w-full min-h-12 items-start gap-3 rounded-md border px-4 py-3 text-left text-sm transition-colors ${tone}`,
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "mt-0.5 shrink-0 font-mono text-xs font-semibold text-accent",
+										children: [String.fromCharCode(65 + idx), "."]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "flex-1 leading-relaxed",
+										children: opt
+									}),
+									isAnswered && rightOpt ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "inline-flex shrink-0 items-center gap-1 font-mono text-xs font-semibold text-good",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "size-4" }), "PASS"]
+									}) : null,
+									isAnswered && picked && !rightOpt ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "inline-flex shrink-0 items-center gap-1 font-mono text-xs font-semibold text-bad",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleX, { className: "size-4" }), "FAIL"]
+									}) : null
+								]
+							}, opt);
+						})
+					}),
+					isAnswered ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: `mt-5 rounded-lg border p-4 ${isCorrect ? "border-good/50 bg-good/10" : "border-bad/50 bg-bad/10"}`,
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex flex-wrap items-center justify-between gap-2",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
+									className: `inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase ${isCorrect ? "text-good" : "text-bad"}`,
+									children: [isCorrect ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleCheck, { className: "size-4" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ShieldAlert, { className: "size-4" }), isCorrect ? "Verified — Silicon Root Cause Confirmed" : "Mismatch — Review Architectural Invariant"]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+									type: "button",
+									onClick: () => onJumpToTopic(cur.topicAnchor),
+									className: "inline-flex min-h-9 items-center gap-1.5 rounded border border-border bg-surface px-3 font-mono text-xs text-fg hover:border-accent",
+									children: [
+										"Open Topic ",
+										String(cur.topicNum).padStart(2, "0"),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ArrowRight, { className: "size-3.5" })
+									]
+								})]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "mt-2 rounded border border-border bg-bg px-3 py-2 font-mono text-xs text-accent",
+								children: cur.equation
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "mt-2.5 text-sm leading-relaxed text-fg",
+								children: cur.rootCause
+							})
+						]
+					}) : null,
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							type: "button",
+							disabled: safeIdx === 0,
+							onClick: () => setQIndex((i) => Math.max(0, i - 1)),
+							className: "min-h-11 rounded-md border border-border bg-surface-2 px-4 text-sm text-fg disabled:opacity-40",
+							children: "Previous Scenario"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							type: "button",
+							onClick: () => {
+								if (safeIdx < filtered.length - 1) setQIndex((i) => i + 1);
+								else setQIndex(0);
+							},
+							className: "min-h-11 rounded-md bg-accent px-4 text-sm font-medium text-accent-fg",
+							children: safeIdx < filtered.length - 1 ? "Next Scenario" : "Loop to First"
+						})]
+					})
+				]
+			})
+		]
+	});
+}
+var LAB_TO_TOPIC = {
+	"lab-sram": "t03",
+	"lab-slicer": "t16",
+	"lab-policy": "t25",
+	"lab-mshr": "t35",
+	"lab-coherence": "t53",
+	"lab-vipt": "t59"
+};
 function applyTheme(theme) {
 	document.documentElement.dataset.theme = theme;
 	try {
@@ -23798,12 +29404,16 @@ function applyTheme(theme) {
 	} catch {}
 }
 function ManualApp() {
+	const [mode, setMode] = (0, import_react.useState)("manual");
 	const [query, setQuery] = (0, import_react.useState)("");
 	const [open, setOpen] = (0, import_react.useState)(false);
 	const [theme, setTheme] = (0, import_react.useState)("dark");
 	const [active, setActive] = (0, import_react.useState)("t01");
 	const mainRef = (0, import_react.useRef)(null);
+	const navRef = (0, import_react.useRef)(null);
+	const itemRefs = (0, import_react.useRef)({});
 	const barRef = (0, import_react.useRef)(null);
+	const pendingJumpRef = (0, import_react.useRef)(null);
 	(0, import_react.useEffect)(() => {
 		try {
 			const saved = localStorage.getItem("st-theme");
@@ -23814,24 +29424,67 @@ function ManualApp() {
 		} catch {}
 	}, []);
 	(0, import_react.useEffect)(() => {
+		if (mode !== "manual") {
+			if (barRef.current) barRef.current.style.width = "100%";
+			return;
+		}
 		const root = mainRef.current;
 		if (!root) return;
+		const resolveTarget = (rawId) => LAB_TO_TOPIC[rawId] ?? rawId;
 		const onScroll = () => {
 			const max = root.scrollHeight - root.clientHeight;
 			const p = max > 0 ? root.scrollTop / max : 0;
 			if (barRef.current) barRef.current.style.width = `${Math.round(p * 1e3) / 10}%`;
-			const nodes = root.querySelectorAll("article[id], header[id], section[id]");
+			const nodes = root.querySelectorAll("article[id^=\"t\"], section[id^=\"lab-\"]");
 			const origin = root.getBoundingClientRect().top;
 			let current = "";
 			nodes.forEach((node) => {
-				if (node.getBoundingClientRect().top - origin < 140) current = node.id;
+				if (node.getBoundingClientRect().top - origin <= 150) current = resolveTarget(node.id);
 			});
+			if (!current && nodes.length > 0) current = resolveTarget(nodes[0].id);
 			if (current) setActive((prev) => prev === current ? prev : current);
 		};
 		root.addEventListener("scroll", onScroll, { passive: true });
 		onScroll();
 		return () => root.removeEventListener("scroll", onScroll);
-	}, []);
+	}, [mode]);
+	(0, import_react.useEffect)(() => {
+		if (mode !== "manual") return;
+		const nav = navRef.current;
+		const target = itemRefs.current[active];
+		if (!nav || !target) return;
+		const navRect = nav.getBoundingClientRect();
+		const itemRect = target.getBoundingClientRect();
+		if (navRect.height <= 0) return;
+		const pad = 56;
+		const above = itemRect.top < navRect.top + pad;
+		const below = itemRect.bottom > navRect.bottom - pad;
+		if (!above && !below) return;
+		const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+		const offsetInside = itemRect.top - navRect.top + nav.scrollTop;
+		const centerTop = Math.max(0, offsetInside - navRect.height / 2 + itemRect.height / 2);
+		nav.scrollTo({
+			top: centerTop,
+			behavior: reduced ? "auto" : "smooth"
+		});
+	}, [active, mode]);
+	(0, import_react.useEffect)(() => {
+		if (mode !== "manual" || !pendingJumpRef.current) return;
+		const targetId = pendingJumpRef.current;
+		pendingJumpRef.current = null;
+		requestAnimationFrame(() => {
+			const root = mainRef.current;
+			const el = document.getElementById(targetId);
+			if (root && el) {
+				const top = el.getBoundingClientRect().top - root.getBoundingClientRect().top + root.scrollTop - 12;
+				root.scrollTo({
+					top,
+					behavior: "smooth"
+				});
+			}
+			setActive(LAB_TO_TOPIC[targetId] ?? targetId);
+		});
+	}, [mode]);
 	const filtered = (0, import_react.useMemo)(() => {
 		const q = query.trim().toLowerCase();
 		if (!q) return modules;
@@ -23841,6 +29494,12 @@ function ManualApp() {
 		})).filter((mod) => mod.topics.length > 0);
 	}, [query]);
 	function jump(id) {
+		if (mode !== "manual") {
+			pendingJumpRef.current = id;
+			setMode("manual");
+			setOpen(false);
+			return;
+		}
 		const root = mainRef.current;
 		const el = document.getElementById(id);
 		if (root && el) {
@@ -23851,7 +29510,7 @@ function ManualApp() {
 			});
 		}
 		setOpen(false);
-		setActive(id);
+		setActive(LAB_TO_TOPIC[id] ?? id);
 	}
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "flex h-dvh flex-col bg-bg text-fg",
@@ -23861,45 +29520,73 @@ function ManualApp() {
 				"aria-hidden": true,
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 					ref: barRef,
-					className: "h-full w-0 bg-accent"
+					className: "h-full w-0 bg-accent transition-[width] duration-150"
 				})
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("header", {
-				className: "flex shrink-0 items-center gap-3 border-b border-border px-3 py-2 md:px-4",
+				className: "flex shrink-0 items-center justify-between gap-4 border-b border-border px-3 py-2 md:gap-8 md:px-5",
 				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-						type: "button",
-						className: "inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-border md:hidden",
-						"aria-label": open ? "Close contents" : "Open contents",
-						onClick: () => setOpen((v) => !v),
-						children: open ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "size-5" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Menu, { className: "size-5" })
-					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "min-w-0 flex-1",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "truncate font-mono text-[0.65rem] tracking-[0.16em] text-accent uppercase",
-							children: "Technical reference · rev A0"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "truncate text-sm font-semibold",
+						className: "flex min-w-0 items-center gap-2.5",
+						children: [mode === "manual" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							type: "button",
+							className: "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md border border-border md:hidden",
+							"aria-label": open ? "Close contents" : "Open contents",
+							onClick: () => setOpen((v) => !v),
+							children: open ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "size-5" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Menu, { className: "size-5" })
+						}) : null, /* @__PURE__ */ (0, import_jsx_runtime.jsx)("a", {
+							href: "#t01",
+							onClick: (e) => {
+								e.preventDefault();
+								jump("t01");
+							},
+							className: "truncate text-sm font-semibold tracking-tight text-fg whitespace-nowrap md:text-base",
 							children: "Silicon Trenches — Cache & Memory"
 						})]
 					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-						type: "button",
-						className: "inline-flex min-h-11 items-center gap-2 rounded-md border border-border px-3 text-sm",
-						onClick: () => {
-							const next = theme === "dark" ? "light" : "dark";
-							setTheme(next);
-							applyTheme(next);
-						},
-						children: [theme === "dark" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sun, { className: "size-4" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Moon, { className: "size-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-							className: "hidden sm:inline",
-							children: theme === "dark" ? "Light" : "Dark"
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("nav", {
+						className: "hidden items-center gap-5 text-sm font-medium text-muted lg:flex",
+						"aria-label": "Primary",
+						children: modules.map((m) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: () => jump(m.id),
+							className: "whitespace-nowrap shrink-0 transition-colors hover:text-fg",
+							children: [
+								"M",
+								m.n,
+								": ",
+								m.title.split(" ")[0]
+							]
+						}, m.id))
+					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex shrink-0 items-center gap-2",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							onClick: () => setMode((m) => m === "manual" ? "quiz" : "manual"),
+							className: `inline-flex min-h-10 items-center gap-1.5 rounded-md px-3.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${mode === "quiz" ? "bg-accent text-accent-fg" : "border border-accent/60 bg-accent/10 text-fg hover:bg-accent/20"}`,
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(GraduationCap, { className: "size-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: mode === "quiz" ? "Back to Manual" : "Principal Quiz" })]
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							type: "button",
+							"aria-label": theme === "dark" ? "Switch to light theme" : "Switch to dark theme",
+							className: "inline-flex min-h-10 items-center gap-1.5 rounded-md border border-border px-3 text-xs whitespace-nowrap shrink-0",
+							onClick: () => {
+								const next = theme === "dark" ? "light" : "dark";
+								setTheme(next);
+								applyTheme(next);
+							},
+							children: [theme === "dark" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Sun, { className: "size-4" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Moon, { className: "size-4" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "hidden sm:inline",
+								children: theme === "dark" ? "Light" : "Dark"
+							})]
 						})]
 					})
 				]
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			mode === "quiz" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("main", {
+				className: "scroll-thin min-w-0 flex-1 overflow-y-auto bg-bg",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PrincipalQuiz, { onJumpToTopic: jump })
+			}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "relative flex min-h-0 flex-1",
 				children: [
 					open ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
@@ -23919,12 +29606,16 @@ function ManualApp() {
 								className: "min-h-11 w-full bg-transparent text-sm text-fg outline-none placeholder:text-muted"
 							})]
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("nav", {
+							ref: navRef,
 							className: "scroll-thin min-h-0 flex-1 overflow-y-auto px-2 py-2",
 							"aria-label": "Topics",
 							children: [filtered.map((mod) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ModuleNav, {
 								mod,
 								active,
-								onJump: jump
+								onJump: jump,
+								registerRef: (anchor, el) => {
+									itemRefs.current[anchor] = el;
+								}
 							}, mod.id)), filtered.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 								className: "px-2 py-6 text-sm text-muted",
 								children: "No topic matches that filter."
@@ -23939,7 +29630,7 @@ function ManualApp() {
 							children: [
 								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 									className: "font-mono text-xs tracking-[0.18em] text-accent uppercase",
-									children: "Complete Edition · 6 Modules · 62 Topics · 6 Interactive Labs"
+									children: "Complete Edition · 6 Modules · 62 Topics · 6 Interactive Labs · 18-Scenario Principal Quiz"
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
 									className: "mt-2 max-w-3xl text-3xl font-semibold tracking-tight md:text-4xl",
@@ -23947,28 +29638,37 @@ function ManualApp() {
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 									className: "mt-3 max-w-3xl text-sm leading-relaxed text-muted md:text-base",
-									children: "A working manual for people who time wordlines, size MSHRs, and verify memory ordering. All 62 topics across 6 modules are live in full seven-layer depth alongside six clock-stepped silicon labs."
+									children: "A working manual for people who time wordlines, size MSHRs, and verify memory ordering. All 62 topics across 6 modules are live in full seven-layer depth alongside six clock-stepped silicon labs and an interactive verification exam."
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 									className: "mt-4 flex flex-wrap gap-2",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-										type: "button",
-										className: "min-h-11 rounded-md bg-accent px-4 text-sm font-medium text-accent-fg",
-										onClick: () => jump("t01"),
-										children: "Start at Topic 01"
-									}), [
-										["lab-sram", "Lab 1: 6T SRAM"],
-										["lab-slicer", "Lab 2: Tag Matcher"],
-										["lab-policy", "Lab 3: Replacement/Write"],
-										["lab-mshr", "Lab 4: MSHR & SB"],
-										["lab-coherence", "Lab 5: MOESI"],
-										["lab-vipt", "Lab 6: VIPT Aliasing"]
-									].map(([id, label]) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-										type: "button",
-										className: "min-h-11 rounded-md border border-border px-3 text-xs font-mono hover:border-accent",
-										onClick: () => jump(id),
-										children: label
-									}, id))]
+									children: [
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+											type: "button",
+											className: "min-h-11 rounded-md bg-accent px-4 text-sm font-medium text-accent-fg",
+											onClick: () => jump("t01"),
+											children: "Start at Topic 01"
+										}),
+										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+											type: "button",
+											className: "min-h-11 rounded-md border border-accent px-4 text-sm font-medium text-fg hover:bg-accent/15",
+											onClick: () => setMode("quiz"),
+											children: "Open Principal Quiz (18)"
+										}),
+										[
+											["lab-sram", "Lab 1: 6T SRAM"],
+											["lab-slicer", "Lab 2: Tag Matcher"],
+											["lab-policy", "Lab 3: Replacement/Write"],
+											["lab-mshr", "Lab 4: MSHR & SB"],
+											["lab-coherence", "Lab 5: MOESI"],
+											["lab-vipt", "Lab 6: VIPT Aliasing"]
+										].map(([id, label]) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+											type: "button",
+											className: "min-h-11 rounded-md border border-border px-3 font-mono text-xs hover:border-accent",
+											onClick: () => jump(id),
+											children: label
+										}, id))
+									]
 								})
 							]
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -23988,13 +29688,14 @@ function ManualApp() {
 		]
 	});
 }
-function ModuleNav({ mod, active, onJump }) {
+function ModuleNav({ mod, active, onJump, registerRef }) {
+	const isActiveMod = mod.topics.some((topic) => topic.anchor === active);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "mb-3",
 		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 			type: "button",
 			onClick: () => onJump(mod.id),
-			className: "flex w-full min-h-11 items-baseline justify-between gap-2 rounded-md px-2 text-left hover:bg-surface-2",
+			className: `flex w-full min-h-11 items-baseline justify-between gap-2 rounded-md px-2 text-left transition-colors ${isActiveMod ? "bg-surface-2 text-fg" : "text-fg/85 hover:bg-surface-2"}`,
 			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
 				className: "text-sm font-semibold",
 				children: [
@@ -24003,19 +29704,20 @@ function ModuleNav({ mod, active, onJump }) {
 					mod.title
 				]
 			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-				className: "shrink-0 font-mono text-[0.6rem] tracking-wider text-accent uppercase",
-				children: "Live"
+				className: `shrink-0 font-mono text-[0.62rem] uppercase tabular-nums ${isActiveMod ? "text-accent font-semibold" : "text-muted"}`,
+				children: isActiveMod ? "Reading" : `${mod.topics.length}T`
 			})]
 		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("ul", {
-			className: "mt-1",
+			className: "mt-1 space-y-0.5",
 			children: mod.topics.map((topic) => {
 				const on = active === topic.anchor;
 				return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("li", { children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+					ref: (el) => registerRef(topic.anchor, el),
 					type: "button",
 					onClick: () => onJump(topic.anchor),
-					className: `flex w-full min-h-11 items-start gap-2 rounded-md px-2 py-2 text-left text-sm ${on ? "bg-accent/15 text-fg" : "text-muted hover:bg-surface-2 hover:text-fg"}`,
+					className: `flex w-full min-h-10 items-start gap-2 rounded-md px-2 py-2 text-left text-sm transition-colors ${on ? "bg-accent/20 font-medium text-fg ring-1 ring-inset ring-accent/40" : "text-muted hover:bg-surface-2 hover:text-fg"}`,
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-						className: "font-mono text-xs text-accent",
+						className: `font-mono text-xs tabular-nums ${on ? "font-semibold text-accent" : "text-accent/80"}`,
 						children: String(topic.n).padStart(2, "0")
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 						className: "leading-snug",

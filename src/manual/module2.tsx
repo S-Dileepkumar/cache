@@ -608,6 +608,19 @@ function Topic14() {
             <text x="510" y="89" fill="var(--color-bad)" fontSize="10" fontFamily="IBM Plex Mono, monospace">0 → Squash/Replay</text>
           </svg>
         </DiagramFrame>
+        <DiagramFrame title="Stride-32 KB Conflict Relief: 1-Way Ping-Pong vs. 2-Way Set Coexistence">
+          <svg viewBox="0 0 640 112" className="h-auto w-full" role="img" aria-label="1-way vs 2-way conflict elimination">
+            <rect x="20" y="18" width="280" height="76" rx="5" fill="var(--color-surface-2)" stroke="var(--color-bad)" />
+            <text x="160" y="38" textAnchor="middle" fill="var(--color-bad)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">1-Way Set #64 (1 Slot)</text>
+            <text x="160" y="58" textAnchor="middle" fill="var(--color-fg)" fontSize="9" fontFamily="IBM Plex Mono, monospace">A[0x1000] evicts B[0x9000] every iter</text>
+            <text x="160" y="76" textAnchor="middle" fill="var(--color-bad)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">100% Conflict Miss Rate</text>
+
+            <rect x="340" y="18" width="280" height="76" rx="5" fill="var(--color-surface-2)" stroke="var(--color-good)" />
+            <text x="480" y="38" textAnchor="middle" fill="var(--color-good)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">2-Way Set #32 (Way 0 + Way 1)</text>
+            <text x="480" y="58" textAnchor="middle" fill="var(--color-fg)" fontSize="9" fontFamily="IBM Plex Mono, monospace">Way 0: A[0x1000] | Way 1: B[0x9000]</text>
+            <text x="480" y="76" textAnchor="middle" fill="var(--color-good)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">0% Conflict Misses After Cold Fill</text>
+          </svg>
+        </DiagramFrame>
       </Layer>
       <Layer n={6} title="Principal architect’s trade-off matrix">
         <Matrix
@@ -854,6 +867,17 @@ function Topic17() {
             <rect x="260" y="24" width="170" height="72" rx="4" fill="var(--color-bg)" stroke="var(--color-border)" />
             <text x="345" y="54" textAnchor="middle" fill="var(--color-fg)" fontSize="10" fontFamily="IBM Plex Mono, monospace">1–2 Ways Active</text>
             <text x="345" y="72" textAnchor="middle" fill="var(--color-muted)" fontSize="9" fontFamily="IBM Plex Mono, monospace">(6–7 ways save 100% E_BL)</text>
+          </svg>
+        </DiagramFrame>
+        <DiagramFrame title="Way Prediction: 1-Way Fast Hit (~90%) vs. Mispredict 2-Cycle Secondary Read">
+          <svg viewBox="0 0 640 110" className="h-auto w-full" role="img" aria-label="Way prediction fast hit vs mispredict replay">
+            <rect x="20" y="18" width="290" height="34" rx="4" fill="var(--color-good)" fillOpacity="0.16" stroke="var(--color-good)" />
+            <text x="165" y="39" textAnchor="middle" fill="var(--color-good)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">Pred Hit: Read Way k Only (1× E_data, 4 cyc)</text>
+            <rect x="20" y="62" width="210" height="34" rx="4" fill="var(--color-bad)" fillOpacity="0.16" stroke="var(--color-bad)" />
+            <text x="125" y="83" textAnchor="middle" fill="var(--color-bad)" fontSize="9" fontFamily="IBM Plex Mono, monospace">Pred Miss on Way k</text>
+            <path d="M 230 79 L 270 79" stroke="var(--color-bad)" strokeWidth="2" />
+            <rect x="270" y="62" width="340" height="34" rx="4" fill="var(--color-surface-2)" stroke="var(--color-accent)" />
+            <text x="440" y="83" textAnchor="middle" fill="var(--color-accent)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">Squash → Re-read True Winning Way j (+2 cyc)</text>
           </svg>
         </DiagramFrame>
       </Layer>

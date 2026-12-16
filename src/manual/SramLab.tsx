@@ -36,7 +36,7 @@ function approach(cur: number, target: number, rate: number) {
   return cur + (target - cur) * clamp(rate, 0, 1);
 }
 
-export function buildWave(mode: SramMode): Sample[] {
+function buildWave(mode: SramMode): Sample[] {
   const qInit = mode === "read0" || mode === "write1" ? 0 : 1;
   let q = qInit ? VDD : 0.02;
   let qb = qInit ? 0.02 : VDD;
@@ -224,6 +224,7 @@ export function SramLab() {
   const [mode, setMode] = useState<SramMode>("read0");
   const [step, setStep] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState<0.25 | 0.5 | 1 | 2>(1);
   const samples = useMemo(() => buildWave(mode), [mode]);
   const s = samples[step] ?? samples[0];
 
@@ -237,9 +238,9 @@ export function SramLab() {
         }
         return cur + 1;
       });
-    }, 110);
+    }, Math.round(110 / speed));
     return () => window.clearInterval(id);
-  }, [playing]);
+  }, [playing, speed]);
 
   function setModeAndReset(next: SramMode) {
     setPlaying(false);
@@ -272,9 +273,25 @@ export function SramLab() {
             Teaching timebase, 10 ps/step, VDD = 0.75 V. A 3 nm L1 subarray is the same sequence squeezed into ~200–350 ps. Offset trip shown at 70 mV.
           </p>
         </div>
-        <p className="font-mono text-xs text-muted">
-          t = {s.ps} ps · step {step}/{LAST}
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 rounded border border-border bg-bg p-0.5 font-mono text-[0.68rem]" role="group" aria-label="Playback speed">
+            {([0.25, 0.5, 1, 2] as const).map((sp) => (
+              <button
+                key={sp}
+                type="button"
+                onClick={() => setSpeed(sp)}
+                className={`whitespace-nowrap rounded px-2 py-1 tabular-nums ${
+                  speed === sp ? "bg-accent text-accent-fg font-semibold" : "text-muted hover:text-fg"
+                }`}
+              >
+                {sp}×
+              </button>
+            ))}
+          </div>
+          <p className="font-mono text-xs text-muted tabular-nums">
+            t = {s.ps} ps · step {step}/{LAST}
+          </p>
+        </div>
       </header>
 
       <div className="flex flex-wrap gap-2 px-4 pt-4">

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 const STAGES = [
   { id: 0, name: "IDLE", label: "Address ready on AGU output; array precharged." },
@@ -22,7 +22,10 @@ export function AddrSlicerLab() {
   const [ways, setWays] = useState(8); // 0 = Fully Associative
   const [stage, setStage] = useState(4);
   const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState<0.25 | 0.5 | 1 | 2>(1);
   const [hitWay, setHitWay] = useState<number>(2); // -1 = force miss
+  const [pulseT, setPulseT] = useState(1);
+  const rafRef = useRef<number | null>(null);
 
   const addrVal = useMemo(() => {
     const clean = hexInput.replace(/[^0-9a-fA-F]/g, "").slice(0, 10);
@@ -88,6 +91,30 @@ export function AddrSlicerLab() {
     };
   }, [hexInput, cacheKb, lineBytes, ways, hitWay]);
 
+  const triggerStage = (nextStage: number) => {
+    setStage(nextStage);
+    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    setPulseT(0);
+    const duration = Math.round(420 / speed);
+    const t0 = performance.now();
+    const tick = (now: number) => {
+      const p = Math.min(1, (now - t0) / duration);
+      setPulseT(p);
+      if (p < 1) {
+        rafRef.current = requestAnimationFrame(tick);
+      } else {
+        rafRef.current = null;
+      }
+    };
+    rafRef.current = requestAnimationFrame(tick);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+    };
+  }, []);
+
   useEffect(() => {
     if (!playing) return;
     const id = window.setInterval(() => {
@@ -96,11 +123,26 @@ export function AddrSlicerLab() {
           setPlaying(false);
           return s;
         }
-        return s + 1;
+        const nxt = s + 1;
+        if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+        setPulseT(0);
+        const duration = Math.round(420 / speed);
+        const t0 = performance.now();
+        const tick = (now: number) => {
+          const p = Math.min(1, (now - t0) / duration);
+          setPulseT(p);
+          if (p < 1) {
+            rafRef.current = requestAnimationFrame(tick);
+          } else {
+            rafRef.current = null;
+          }
+        };
+        rafRef.current = requestAnimationFrame(tick);
+        return nxt;
       });
-    }, 650);
+    }, Math.round(680 / speed));
     return () => window.clearInterval(id);
-  }, [playing]);
+  }, [playing, speed]);
 
   return (
     <section id="lab-slicer" className="scroll-mt-24 my-10 rounded-lg border border-accent/40 bg-surface">
@@ -114,9 +156,25 @@ export function AddrSlicerLab() {
             40-bit physical address space. Adjust geometry, inspect the exact [Tag | Index | Offset] bit-slice, and step the lookup pipeline through parallel XOR comparators and way-select MUXing.
           </p>
         </div>
-        <p className="font-mono text-xs text-muted">
-          stage {stage}/4 · {STAGES[stage]?.name}
-        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 rounded border border-border bg-bg p-0.5 font-mono text-[0.68rem]" role="group" aria-label="Playback speed">
+            {([0.25, 0.5, 1, 2] as const).map((sp) => (
+              <button
+                key={sp}
+                type="button"
+                onClick={() => setSpeed(sp)}
+                className={`whitespace-nowrap rounded px-2 py-1 tabular-nums ${
+                  speed === sp ? "bg-accent text-accent-fg font-semibold" : "text-muted hover:text-fg"
+                }`}
+              >
+                {sp}×
+              </button>
+            ))}
+          </div>
+          <p className="font-mono text-xs text-muted tabular-nums">
+            stage {stage}/4 · {STAGES[stage]?.name}
+          </p>
+        </div>
       </header>
 
       <div className="grid gap-3 border-b border-border px-4 py-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -247,6 +305,244 @@ export function AddrSlicerLab() {
         </div>
       </div>
 
+      {/* Animated Set-Associative Signal Flow Diagram */}
+      <div className="px-4 pb-4">
+        <div className="rounded-md border border-border bg-bg p-3">
+          <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 font-mono text-[0.65rem] tracking-[0.14em] text-muted uppercase">
+            <span>Animated Lookup Datapath (Decode → Parallel Tag/Data Read → XOR → MUX)</span>
+            <span className="text-accent">{STAGES[stage]?.name}</span>
+          </div>
+          <svg viewBox="0 0 640 148" className="h-auto w-full" role="img" aria-label="Animated cache lookup datapath">
+            {/* Stage wires */}
+            <path d="M 104 42 L 154 42" stroke={stage >= 1 ? "var(--color-accent)" : "var(--color-border)"} strokeWidth={stage >= 1 ? 2.4 : 1.2} />
+            <path d="M 104 74 L 154 74" stroke={stage >= 1 ? "var(--color-trace-bl)" : "var(--color-border)"} strokeWidth={stage >= 1 ? 2.4 : 1.2} />
+            <path d="M 104 108 L 520 108" stroke={stage >= 1 ? "var(--color-trace-blb)" : "var(--color-border)"} strokeWidth={stage >= 1 ? 2.2 : 1.2} />
+            <path d="M 274 74 L 314 74" stroke={stage >= 2 ? "var(--color-trace-bl)" : "var(--color-border)"} strokeWidth={stage >= 2 ? 2.4 : 1.2} />
+            <path d="M 274 42 L 424 42" stroke={stage >= 3 ? "var(--color-accent)" : "var(--color-border)"} strokeWidth={stage >= 3 ? 2.4 : 1.2} />
+            <path d="M 404 74 L 424 58" stroke={stage >= 3 ? "var(--color-good)" : "var(--color-border)"} strokeWidth={stage >= 3 ? 2.4 : 1.2} />
+            <path
+              d="M 510 56 L 542 78"
+              stroke={stage >= 4 ? (geometry.isHit ? "var(--color-good)" : "var(--color-bad)") : "var(--color-border)"}
+              strokeWidth={stage >= 4 ? 2.6 : 1.2}
+            />
+
+            {/* Blocks */}
+            <rect x="14" y="24" width="90" height="96" rx="5" fill="var(--color-surface-2)" stroke={stage >= 1 ? "var(--color-accent)" : "var(--color-border)"} />
+            <text x="59" y="45" textAnchor="middle" fill="var(--color-accent)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">
+              Tag {geometry.tagBits}b
+            </text>
+            <text x="59" y="77" textAnchor="middle" fill="var(--color-trace-bl)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">
+              {ways === 0 ? "CAM" : `Idx #${geometry.setIndex}`}
+            </text>
+            <text x="59" y="110" textAnchor="middle" fill="var(--color-trace-blb)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">
+              Off +{geometry.blockOff}B
+            </text>
+
+            <rect
+              x="154"
+              y="56"
+              width="120"
+              height="36"
+              rx="5"
+              fill="var(--color-surface-2)"
+              stroke={stage >= 2 ? "var(--color-trace-bl)" : "var(--color-border)"}
+              strokeWidth={stage >= 2 ? 2 : 1.2}
+            />
+            <text x="214" y="72" textAnchor="middle" fill="var(--color-fg)" fontSize="9.5" fontWeight="600" fontFamily="IBM Plex Mono, monospace">
+              {ways === 0 ? "CAM Broadcast" : "Row WL Decoder"}
+            </text>
+            <text x="214" y="85" textAnchor="middle" fill="var(--color-muted)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">
+              {stage >= 2 ? (ways === 0 ? "All lines" : `WL[${geometry.setIndex}] = 1`) : "Precharged"}
+            </text>
+
+            <rect
+              x="314"
+              y="56"
+              width="90"
+              height="36"
+              rx="5"
+              fill="var(--color-surface-2)"
+              stroke={stage >= 2 ? "var(--color-good)" : "var(--color-border)"}
+              strokeWidth={stage >= 2 ? 2 : 1.2}
+            />
+            <text x="359" y="72" textAnchor="middle" fill="var(--color-fg)" fontSize="9.5" fontWeight="600" fontFamily="IBM Plex Mono, monospace">
+              Tag + Data
+            </text>
+            <text x="359" y="85" textAnchor="middle" fill="var(--color-muted)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">
+              {geometry.effectiveWays}× Sense Amp
+            </text>
+
+            <rect
+              x="424"
+              y="26"
+              width="86"
+              height="46"
+              rx="5"
+              fill="var(--color-surface-2)"
+              stroke={stage >= 3 ? (geometry.isHit ? "var(--color-good)" : "var(--color-bad)") : "var(--color-border)"}
+              strokeWidth={stage >= 3 ? 2 : 1.2}
+            />
+            <text x="467" y="46" textAnchor="middle" fill="var(--color-fg)" fontSize="9.5" fontWeight="600" fontFamily="IBM Plex Mono, monospace">
+              {geometry.effectiveWays}× XOR
+            </text>
+            <text x="467" y="61" textAnchor="middle" fill={stage >= 3 ? (geometry.isHit ? "var(--color-good)" : "var(--color-bad)") : "var(--color-muted)"} fontSize="8.5" fontFamily="IBM Plex Mono, monospace">
+              {stage >= 3 ? (geometry.isHit ? `Way ${hitWay} ==` : "All ≠ 0") : "Pending"}
+            </text>
+
+            <rect
+              x="520"
+              y="68"
+              width="106"
+              height="52"
+              rx="5"
+              fill="var(--color-surface-2)"
+              stroke={stage >= 4 ? (geometry.isHit ? "var(--color-good)" : "var(--color-bad)") : "var(--color-border)"}
+              strokeWidth={stage >= 4 ? 2 : 1.2}
+            />
+            <text x="573" y="90" textAnchor="middle" fill="var(--color-fg)" fontSize="9.5" fontWeight="600" fontFamily="IBM Plex Mono, monospace">
+              Way MUX + Rot
+            </text>
+            <text x="573" y="106" textAnchor="middle" fill={stage >= 4 ? (geometry.isHit ? "var(--color-good)" : "var(--color-bad)") : "var(--color-muted)"} fontSize="8.5" fontFamily="IBM Plex Mono, monospace">
+              {stage >= 4 ? (geometry.isHit ? `64b → PRF` : "→ MSHR Miss") : "Idle"}
+            </text>
+
+            {/* Animated pulse dot on active stage */}
+            {pulseT < 1 && stage >= 1 ? (
+              <circle
+                cx={
+                  stage === 1
+                    ? 104 + 50 * pulseT
+                    : stage === 2
+                      ? 214 + 145 * pulseT
+                      : stage === 3
+                        ? 359 + 108 * pulseT
+                        : 467 + 106 * pulseT
+                }
+                cy={stage <= 2 ? 74 : stage === 3 ? 49 : 94}
+                r="5.5"
+                fill={stage >= 3 && !geometry.isHit ? "var(--color-bad)" : "var(--color-good)"}
+              />
+            ) : null}
+          </svg>
+        </div>
+
+        {/* Visualization 2 & 3: Critical-Word Byte-Lane Extractor + Physical SRAM Overhead Bar */}
+        <div className="mt-3 grid gap-3 lg:grid-cols-2">
+          <div className="rounded-md border border-border bg-bg p-3">
+            <div className="mb-1.5 flex items-center justify-between font-mono text-[0.65rem] tracking-[0.14em] text-muted uppercase">
+              <span>{lineBytes}-Byte Line Sub-Word MUX</span>
+              <span className="text-trace-blb">
+                QWord #{geometry.blockOff >> 3} · Byte +{geometry.blockOff & 7}
+              </span>
+            </div>
+            <svg viewBox="0 0 320 74" className="h-auto w-full" role="img" aria-label="Cache line sub-word extraction">
+              {Array.from({ length: lineBytes / 8 }, (_, qw) => {
+                const count = lineBytes / 8;
+                const w = (304 - (count - 1) * 3) / count;
+                const x = 8 + qw * (w + 3);
+                const selectedQw = (geometry.blockOff >> 3) === qw;
+                const active = stage >= 4 && selectedQw && geometry.isHit;
+                return (
+                  <g key={qw}>
+                    <rect
+                      x={x}
+                      y="10"
+                      width={w}
+                      height="32"
+                      rx="3"
+                      fill={active ? "var(--color-good)" : selectedQw ? "var(--color-trace-blb)" : "var(--color-surface-2)"}
+                      fillOpacity={active ? 0.25 : selectedQw ? 0.2 : 1}
+                      stroke={active ? "var(--color-good)" : selectedQw ? "var(--color-trace-blb)" : "var(--color-border)"}
+                      strokeWidth={selectedQw ? 1.8 : 1}
+                    />
+                    <text
+                      x={x + w / 2}
+                      y="25"
+                      textAnchor="middle"
+                      fill="var(--color-fg)"
+                      fontSize={count > 8 ? "7" : "8.5"}
+                      fontFamily="IBM Plex Mono, monospace"
+                    >
+                      DW{qw}
+                    </text>
+                    <text
+                      x={x + w / 2}
+                      y="37"
+                      textAnchor="middle"
+                      fill="var(--color-muted)"
+                      fontSize={count > 8 ? "6" : "7"}
+                      fontFamily="IBM Plex Mono, monospace"
+                    >
+                      +{qw * 8}
+                    </text>
+                  </g>
+                );
+              })}
+              {/* 8 byte lanes inside selected QWord */}
+              {Array.from({ length: 8 }, (_, b) => {
+                const bx = 54 + b * 28;
+                const isByte = (geometry.blockOff & 7) === b;
+                return (
+                  <g key={b}>
+                    <rect
+                      x={bx}
+                      y="50"
+                      width="24"
+                      height="18"
+                      rx="2"
+                      fill={isByte ? "var(--color-accent)" : "var(--color-surface-2)"}
+                      fillOpacity={isByte ? 0.28 : 1}
+                      stroke={isByte ? "var(--color-accent)" : "var(--color-border)"}
+                    />
+                    <text x={bx + 12} y="62" textAnchor="middle" fill={isByte ? "var(--color-accent)" : "var(--color-muted)"} fontSize="8" fontFamily="IBM Plex Mono, monospace">
+                      B{b}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+
+          <div className="rounded-md border border-border bg-bg p-3">
+            {(() => {
+              const dataBitsPerLine = lineBytes * 8;
+              const eccBitsPerLine = (lineBytes / 8) * 8 + 1; // 8b SECDED/QWord + 1b tag parity
+              const stateBits = 4; // V, D, LRU/MESI slice
+              const totalMeta = geometry.tagBits + eccBitsPerLine + stateBits;
+              const overheadPct = ((totalMeta / (dataBitsPerLine + totalMeta)) * 100).toFixed(1);
+              const dataW = Math.round((dataBitsPerLine / (dataBitsPerLine + totalMeta)) * 296);
+              const tagW = Math.max(18, Math.round((geometry.tagBits / (dataBitsPerLine + totalMeta)) * 296));
+              const metaW = Math.max(20, 296 - dataW - tagW);
+              return (
+                <>
+                  <div className="mb-1.5 flex items-center justify-between font-mono text-[0.65rem] tracking-[0.14em] text-muted uppercase">
+                    <span>SRAM Macro Bit-Budget / Line</span>
+                    <span className="text-accent">+{overheadPct}% Meta ({geometry.effectiveWays * geometry.tagBits} XORs)</span>
+                  </div>
+                  <svg viewBox="0 0 320 74" className="h-auto w-full" role="img" aria-label="SRAM overhead bit breakdown">
+                    <rect x="12" y="14" width={dataW} height="26" rx="3" fill="var(--color-trace-bl)" fillOpacity="0.24" stroke="var(--color-trace-bl)" />
+                    <text x={12 + dataW / 2} y="31" textAnchor="middle" fill="var(--color-fg)" fontSize="9" fontFamily="IBM Plex Mono, monospace">
+                      Data {dataBitsPerLine}b
+                    </text>
+                    <rect x={12 + dataW + 2} y="14" width={tagW} height="26" rx="3" fill="var(--color-accent)" fillOpacity="0.28" stroke="var(--color-accent)" />
+                    <text x={12 + dataW + 2 + tagW / 2} y="31" textAnchor="middle" fill="var(--color-accent)" fontSize="8" fontFamily="IBM Plex Mono, monospace">
+                      {geometry.tagBits}b
+                    </text>
+                    <rect x={12 + dataW + tagW + 4} y="14" width={metaW} height="26" rx="3" fill="var(--color-good)" fillOpacity="0.24" stroke="var(--color-good)" />
+                    <text x={12 + dataW + tagW + 4 + metaW / 2} y="31" textAnchor="middle" fill="var(--color-good)" fontSize="7.5" fontFamily="IBM Plex Mono, monospace">
+                      ECC+S
+                    </text>
+                    <text x="12" y="58" fill="var(--color-muted)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">
+                      Total Array: {((geometry.numSets * geometry.effectiveWays * (dataBitsPerLine + totalMeta)) / 8192).toFixed(1)} KB SRAM
+                    </text>
+                  </svg>
+                </>
+              );
+            })()}
+          </div>
+        </div>
+      </div>
+
       {/* Way Comparators & MUX */}
       <div className="px-4 pb-4">
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -350,7 +646,7 @@ export function AddrSlicerLab() {
           className="min-h-11 rounded-md border border-border bg-surface-2 px-4 text-sm text-fg"
           onClick={() => {
             setPlaying(false);
-            setStage(0);
+            triggerStage(0);
           }}
         >
           Reset
@@ -360,7 +656,7 @@ export function AddrSlicerLab() {
           className="min-h-11 rounded-md border border-border bg-surface-2 px-4 text-sm text-fg"
           onClick={() => {
             setPlaying(false);
-            setStage((s) => Math.min(4, s + 1));
+            triggerStage(Math.min(4, stage + 1));
           }}
         >
           Step Forward
@@ -369,7 +665,7 @@ export function AddrSlicerLab() {
           type="button"
           className="min-h-11 rounded-md bg-accent px-4 text-sm font-medium text-accent-fg"
           onClick={() => {
-            if (stage >= 4) setStage(0);
+            if (stage >= 4) triggerStage(0);
             setPlaying((p) => !p);
           }}
         >

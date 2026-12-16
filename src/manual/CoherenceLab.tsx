@@ -1,14 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type ProtocolMode = "MOESI" | "MESI" | "MESIF";
 type MoesiState = "M" | "O" | "E" | "S" | "F" | "I";
 type CoherenceScenario = "false_sharing" | "shared" | "broadcast" | "rfo_race";
+type SpeedMode = 0.25 | 0.5 | 1 | 2;
 
 interface CoreCache {
   state: MoesiState;
   transient: string | null;
-  valA: number; // offset +0x00 (counter_x)
-  valB: number; // offset +0x04 (counter_y)
+  valA: number; // offset +0x00 (x)
+  valB: number; // offset +0x04 (y)
+  lastOp?: string;
 }
 
 interface TraceEntry {
@@ -17,15 +19,23 @@ interface TraceEntry {
   transition: string;
   flits: string;
   hops: number;
+  cycles: number;
   dramBytes: number;
 }
 
-interface ActiveLinks {
-  reqCore: number | null;
-  snpCores: number[];
-  datFrom: number | "HN" | "DRAM" | null;
-  datTo: number | null;
-  vc: "REQ" | "SNP" | "DAT" | "IDLE";
+interface FlightLeg {
+  vc: "REQ" | "SNP" | "DAT" | "RSP" | "DRAM";
+  label: string;
+  from: number | "HN" | "DRAM";
+  to: number | "HN" | "DRAM";
+  color: string;
+}
+
+interface AnimSequence {
+  phases: FlightLeg[][];
+  targetCore: number;
+  highlightEdge: string;
+  pocqLockedDuringPhases: boolean;
 }
 
 interface CoherenceSnapshot {
@@ -41,8 +51,12 @@ interface CoherenceSnapshot {
   invalidations: number;
   dramWritebacks: number;
   totalHops: number;
+  totalCycles: number;
+  localHitCycles: number;
+  stallCycles: number;
+  lastModifiedField: "A" | "B" | null;
+  lastEdge: string;
   note: string;
-  links: ActiveLinks;
   trace: TraceEntry[];
 }
 
@@ -53,6 +67,15 @@ const STATE_TONE: Record<MoesiState, string> = {
   F: "border-trace-blb bg-trace-blb/15 text-trace-blb",
   S: "border-trace-bl bg-trace-bl/15 text-trace-bl",
   I: "border-border bg-bg text-muted",
+};
+
+const NODE_POS: Record<number | "HN" | "DRAM", { x: number; y: number }> = {
+  0: { x: 108, y: 46 },
+  1: { x: 532, y: 46 },
+  2: { x: 108, y: 186 },
+  3: { x: 532, y: 186 },
+  HN: { x: 320, y: 116 },
+  DRAM: { x: 320, y: 212 },
 };
 
 function initCoherence(): CoherenceSnapshot {
@@ -69,13 +92,17 @@ function initCoherence(): CoherenceSnapshot {
     hnState: "UNCACHED",
     hnOwner: null,
     sfHit: false,
-    flit: "IDLE — Line 0x4000 clean in SN-F DRAM; Snoop Filter empty (0 sharers)",
+    flit: "IDLE — Line 0x4000 clean in SN-F DRAM; Snoop Filter empty (0b0000)",
     pingPongs: 0,
     invalidations: 0,
     dramWritebacks: 0,
     totalHops: 0,
-    note: "Select a coherence protocol (MOESI / MESI / MESIF) and workload scenario, then step through or click any Core Read / Write.",
-    links: { reqCore: null, snpCores: [], datFrom: null, datTo: null, vc: "IDLE" },
+    totalCycles: 0,
+    localHitCycles: 0,
+    stallCycles: 0,
+    lastModifiedField: null,
+    lastEdge: "IDLE",
+    note: "Choose a protocol (MOESI / MESI / MESIF) and workload, then press Auto-Play, Step Forward, or click any Core Read/Write to watch live CHI flit animation.",
     trace: [],
   };
 }
@@ -93,20 +120,21 @@ function deriveHnState(
   return { hnState: "UNCACHED", hnOwner: null };
 }
 
-function applyCoherenceOp(
+function computeCoherenceTransition(
   prev: CoherenceSnapshot,
   coreIdx: number,
   op: "R" | "W",
   field: "A" | "B",
   protocol: ProtocolMode,
-): CoherenceSnapshot {
-  const cores = prev.cores.map((c) => ({ ...c, transient: null })) as [
+  isRfoRaceStep = false,
+): { next: CoherenceSnapshot; anim: AnimSequence } {
+  const cores = prev.cores.map((c) => ({ ...c, transient: null, lastOp: undefined })) as [
     CoreCache,
     CoreCache,
     CoreCache,
     CoreCache,
   ];
-  let { memA, memB, pingPongs, invalidations, dramWritebacks, totalHops } = prev;
+  let { memA, memB, pingPongs, invalidations, dramWritebacks, totalHops, totalCycles, localHitCycles, stallCycles } = prev;
   const me = cores[coreIdx];
   const oldState = me.state;
   const step = prev.step + 1;
@@ -114,29 +142,43 @@ function applyCoherenceOp(
 
   if (op === "R") {
     if (me.state !== "I") {
-      const flit = `C${coreIdx} L1D READ HIT (${me.state}) — 0 NoC flits`;
+      const cycles = 4;
+      totalCycles += cycles;
+      localHitCycles += cycles;
+      me.lastOp = `L1D Read Hit (${me.state})`;
       return {
-        ...prev,
-        step,
-        cores,
-        flit,
-        note: `Core ${coreIdx} reads ${fieldLabel} locally in state ${me.state}. Snoop Filter untouched.`,
-        links: { reqCore: null, snpCores: [], datFrom: null, datTo: null, vc: "IDLE" },
-        trace: [
-          {
-            step,
-            actor: `C${coreIdx} Read ${field === "A" ? "x" : "y"}`,
-            transition: `${oldState} → ${me.state}`,
-            flits: "Local Hit (0 flits)",
-            hops: 0,
-            dramBytes: 0,
-          },
-          ...prev.trace.slice(0, 9),
-        ],
+        next: {
+          ...prev,
+          step,
+          cores,
+          totalCycles,
+          localHitCycles,
+          lastEdge: `${me.state}→${me.state}`,
+          flit: `C${coreIdx} L1D READ HIT (${me.state}) — 4 cyc · 0 NoC flits`,
+          note: `Core ${coreIdx} reads ${fieldLabel} locally in state ${me.state} (4-cycle L1D hit, zero interconnect traffic).`,
+          trace: [
+            {
+              step,
+              actor: `C${coreIdx} Rd ${field === "A" ? "x" : "y"}`,
+              transition: `${oldState} → ${me.state}`,
+              flits: "Local Hit (0 flits)",
+              hops: 0,
+              cycles,
+              dramBytes: 0,
+            },
+            ...prev.trace.slice(0, 11),
+          ],
+        },
+        anim: {
+          phases: [],
+          targetCore: coreIdx,
+          highlightEdge: `${me.state}→${me.state}`,
+          pocqLockedDuringPhases: false,
+        },
       };
     }
 
-    // Read Miss: consult HN-F Snoop Filter
+    // Read miss
     const ownerIdx = cores.findIndex(
       (c, i) => i !== coreIdx && (c.state === "M" || c.state === "O" || c.state === "E" || c.state === "F"),
     );
@@ -146,17 +188,23 @@ function applyCoherenceOp(
       const wasDirty = owner.state === "M" || owner.state === "O";
       let flit = "";
       let note = "";
-      let hops = 3; // CHI DCT 3-leg: Req->HN, HN->Owner, Owner->Req
+      let hops = 3;
+      let cycles = 36;
       let dramBytes = 0;
+      const phases: FlightLeg[][] = [
+        [{ vc: "REQ", label: "ReadShared", from: coreIdx, to: "HN", color: "var(--color-trace-bl)" }],
+        [{ vc: "SNP", label: "SnpSharedFwd", from: "HN", to: ownerIdx, color: "var(--color-bad)" }],
+      ];
 
       if (wasDirty) {
         if (protocol === "MOESI") {
           owner.state = "O";
           me.state = "S";
-          flit = `REQ:ReadShared(C${coreIdx}→HN) → SNP:SnpSharedFwd(HN→C${ownerIdx}) → DAT:CompData_S(C${ownerIdx}→C${coreIdx}) [C${ownerIdx}: M→O]`;
-          note = `MOESI dirty sharing: Core ${ownerIdx} downgrades M → O and forwards dirty line cache-to-cache (DCT) to Core ${coreIdx} (S). Zero DRAM writeback!`;
+          phases.push([{ vc: "DAT", label: "CompData_S (DCT)", from: ownerIdx, to: coreIdx, color: "var(--color-good)" }]);
+          phases.push([{ vc: "RSP", label: "CompAck", from: coreIdx, to: "HN", color: "var(--color-accent)" }]);
+          flit = `REQ:ReadShared(C${coreIdx}→HN) → SNP:SnpSharedFwd(HN→C${ownerIdx}) → DAT:CompData_S(C${ownerIdx}→C${coreIdx}) + CompAck`;
+          note = `MOESI dirty sharing: Core ${ownerIdx} transitions M → O and forwards dirty 64 B cache-to-cache (DCT) to Core ${coreIdx} (S). Zero DRAM writeback!`;
         } else {
-          // MESI or MESIF cannot share dirty lines in O; must write back to HN-F/DRAM first
           memA = owner.valA;
           memB = owner.valB;
           owner.state = protocol === "MESIF" ? "F" : "S";
@@ -164,53 +212,77 @@ function applyCoherenceOp(
           dramWritebacks += 1;
           dramBytes = 64;
           hops = 4;
-          flit = `REQ:ReadShared → SNP:SnpShared(C${ownerIdx}) → CopyBackWrData(64B→SN-F) → CompData_S(→C${coreIdx})`;
-          note = `${protocol} lacks Owned (O) state! Core ${ownerIdx} must flush dirty 64 B line to memory/L3 before sharing (${owner.state} + S), costing +1 64 B writeback.`;
+          cycles = 54;
+          phases.push([
+            { vc: "DRAM", label: "CopyBack 64B", from: ownerIdx, to: "HN", color: "var(--color-accent)" },
+            { vc: "DAT", label: "CompData_S", from: ownerIdx, to: coreIdx, color: "var(--color-good)" },
+          ]);
+          phases.push([
+            { vc: "DRAM", label: "WrDRAM 64B", from: "HN", to: "DRAM", color: "var(--color-accent)" },
+            { vc: "RSP", label: "CompAck", from: coreIdx, to: "HN", color: "var(--color-accent)" },
+          ]);
+          flit = `REQ:ReadShared → SNP:SnpShared(C${ownerIdx}) → CopyBackWrData(64B→SN-F) + CompData_S(→C${coreIdx})`;
+          note = `${protocol} lacks Owned (O) state! Core ${ownerIdx} must flush dirty 64 B line to DRAM/L3 before sharing (${owner.state} + S), adding +18 cycles & 64 B DRAM traffic.`;
         }
       } else if (owner.state === "E") {
         owner.state = protocol === "MESIF" ? "F" : "S";
         me.state = "S";
-        flit = `REQ:ReadShared(C${coreIdx}→HN) → SNP:SnpSharedFwd(HN→C${ownerIdx}) → DAT:CompData_S(C${ownerIdx}→C${coreIdx})`;
-        note = `Core ${ownerIdx} downgrades E → ${owner.state} and sends clean line cache-to-cache via CHI DCT to Core ${coreIdx} (S).`;
+        phases.push([{ vc: "DAT", label: "CompData_S (DCT)", from: ownerIdx, to: coreIdx, color: "var(--color-good)" }]);
+        phases.push([{ vc: "RSP", label: "CompAck", from: coreIdx, to: "HN", color: "var(--color-accent)" }]);
+        flit = `REQ:ReadShared(C${coreIdx}→HN) → SNP:SnpSharedFwd(HN→C${ownerIdx}) → DAT:CompData_S(DCT) + CompAck`;
+        note = `Core ${ownerIdx} downgrades E → ${owner.state} and streams clean line cache-to-cache via CHI DCT to Core ${coreIdx} (S).`;
       } else {
-        // owner.state === "F" (MESIF clean forwarder)
         owner.state = "S";
-        me.state = "F"; // Newest sharer often inherits Forward token (or stays F on owner)
-        flit = `REQ:ReadShared(C${coreIdx}→HN) → SNP:SnpSharedFwd(HN→C${ownerIdx} [F]) → DAT:CompData_S(→C${coreIdx} inherits F)`;
-        note = `MESIF Forwarder optimization: Only designated Forwarder C${ownerIdx} replies (ignoring other S peers), transferring F token to C${coreIdx}.`;
+        me.state = "F";
+        phases.push([{ vc: "DAT", label: "CompData_F (DCT)", from: ownerIdx, to: coreIdx, color: "var(--color-trace-blb)" }]);
+        phases.push([{ vc: "RSP", label: "CompAck", from: coreIdx, to: "HN", color: "var(--color-accent)" }]);
+        flit = `REQ:ReadShared(C${coreIdx}→HN) → SNP:SnpSharedFwd(C${ownerIdx}[F]) → DAT:CompData_S (C${coreIdx} takes F)`;
+        note = `MESIF Forwarder: Designated forwarder C${ownerIdx} serves peer C${coreIdx} without waking other S sharers, transferring the F token.`;
       }
 
       me.valA = owner.valA;
       me.valB = owner.valB;
+      me.lastOp = `Filled → ${me.state}`;
+      owner.lastOp = `Downgraded → ${owner.state}`;
       totalHops += hops;
+      totalCycles += cycles;
+      stallCycles += cycles;
       const { hnState, hnOwner } = deriveHnState(cores);
 
       return {
-        step,
-        cores,
-        memA,
-        memB,
-        hnState,
-        hnOwner,
-        sfHit: true,
-        flit,
-        pingPongs,
-        invalidations,
-        dramWritebacks,
-        totalHops,
-        note,
-        links: { reqCore: coreIdx, snpCores: [ownerIdx], datFrom: ownerIdx, datTo: coreIdx, vc: "DAT" },
-        trace: [
-          {
-            step,
-            actor: `C${coreIdx} Read ${field === "A" ? "x" : "y"}`,
-            transition: `I → ${me.state} (C${ownerIdx}→${owner.state})`,
-            flits: wasDirty && protocol !== "MOESI" ? "ReadShared + CopyBack64B" : "ReadShared + DCT",
-            hops,
-            dramBytes,
-          },
-          ...prev.trace.slice(0, 9),
-        ],
+        next: {
+          step,
+          cores,
+          memA,
+          memB,
+          hnState,
+          hnOwner,
+          sfHit: true,
+          flit,
+          pingPongs,
+          invalidations,
+          dramWritebacks,
+          totalHops,
+          totalCycles,
+          localHitCycles,
+          stallCycles,
+          lastModifiedField: prev.lastModifiedField,
+          lastEdge: `I→${me.state}`,
+          note,
+          trace: [
+            {
+              step,
+              actor: `C${coreIdx} Rd ${field === "A" ? "x" : "y"}`,
+              transition: `I → ${me.state} (C${ownerIdx}→${owner.state})`,
+              flits: wasDirty && protocol !== "MOESI" ? "ReadShared + CopyBack64B" : "ReadShared + DCT",
+              hops,
+              cycles,
+              dramBytes,
+            },
+            ...prev.trace.slice(0, 11),
+          ],
+        },
+        anim: { phases, targetCore: coreIdx, highlightEdge: `I→${me.state}`, pocqLockedDuringPhases: true },
       };
     }
 
@@ -219,96 +291,152 @@ function applyCoherenceOp(
       me.state = protocol === "MESIF" ? "F" : "S";
       me.valA = cores[sharerIdx].valA;
       me.valB = cores[sharerIdx].valB;
+      me.lastOp = `Filled → ${me.state}`;
+      const cycles = 36;
       totalHops += 3;
+      totalCycles += cycles;
+      stallCycles += cycles;
       const { hnState, hnOwner } = deriveHnState(cores);
-      const flit = `REQ:ReadShared(C${coreIdx}→HN) → SNP:SnpSharedFwd(HN→C${sharerIdx}) → DAT:CompData_S(C${sharerIdx}→C${coreIdx})`;
       return {
+        next: {
+          step,
+          cores,
+          memA,
+          memB,
+          hnState,
+          hnOwner,
+          sfHit: true,
+          flit: `REQ:ReadShared(C${coreIdx}→HN) → SNP:SnpSharedFwd(HN→C${sharerIdx}) → DAT:CompData_S + CompAck`,
+          pingPongs,
+          invalidations,
+          dramWritebacks,
+          totalHops,
+          totalCycles,
+          localHitCycles,
+          stallCycles,
+          lastModifiedField: prev.lastModifiedField,
+          lastEdge: `I→${me.state}`,
+          note: `Snoop Filter pinpoints sharer C${sharerIdx} directly with 0 wasted peer snoops.`,
+          trace: [
+            {
+              step,
+              actor: `C${coreIdx} Rd ${field === "A" ? "x" : "y"}`,
+              transition: `I → ${me.state}`,
+              flits: `ReadShared → Snp(C${sharerIdx})`,
+              hops: 3,
+              cycles,
+              dramBytes: 0,
+            },
+            ...prev.trace.slice(0, 11),
+          ],
+        },
+        anim: {
+          phases: [
+            [{ vc: "REQ", label: "ReadShared", from: coreIdx, to: "HN", color: "var(--color-trace-bl)" }],
+            [{ vc: "SNP", label: "SnpSharedFwd", from: "HN", to: sharerIdx, color: "var(--color-bad)" }],
+            [{ vc: "DAT", label: "CompData_S", from: sharerIdx, to: coreIdx, color: "var(--color-good)" }],
+            [{ vc: "RSP", label: "CompAck", from: coreIdx, to: "HN", color: "var(--color-accent)" }],
+          ],
+          targetCore: coreIdx,
+          highlightEdge: `I→${me.state}`,
+          pocqLockedDuringPhases: true,
+        },
+      };
+    }
+
+    // SF miss -> SN-F DRAM -> E
+    me.state = "E";
+    me.valA = memA;
+    me.valB = memB;
+    me.lastOp = "Filled → E (0 sharers)";
+    const cycles = 140;
+    totalHops += 4;
+    totalCycles += cycles;
+    stallCycles += cycles;
+    const { hnState, hnOwner } = deriveHnState(cores);
+    return {
+      next: {
         step,
         cores,
         memA,
         memB,
         hnState,
         hnOwner,
-        sfHit: true,
-        flit,
+        sfHit: false,
+        flit: `REQ:ReadShared(C${coreIdx}→HN) → SF Miss (0 snoops!) → SN-F DRAM 64B → CompData_E + CompAck`,
         pingPongs,
         invalidations,
         dramWritebacks,
         totalHops,
-        note: `Snoop Filter targets sharer C${sharerIdx} directly without waking uncached cores.`,
-        links: { reqCore: coreIdx, snpCores: [sharerIdx], datFrom: sharerIdx, datTo: coreIdx, vc: "DAT" },
+        totalCycles,
+        localHitCycles,
+        stallCycles,
+        lastModifiedField: prev.lastModifiedField,
+        lastEdge: "I→E",
+        note: `Snoop Filter shows 0 peer sharers! Zero peer snoops issued; SN-F DRAM supplies 64 B and HN-F grants Exclusive (E) to Core ${coreIdx}.`,
         trace: [
           {
             step,
-            actor: `C${coreIdx} Read ${field === "A" ? "x" : "y"}`,
-            transition: `I → ${me.state}`,
-            flits: `ReadShared → Snp(C${sharerIdx})`,
-            hops: 3,
-            dramBytes: 0,
+            actor: `C${coreIdx} Rd ${field === "A" ? "x" : "y"}`,
+            transition: "I → E",
+            flits: "SF Miss → DRAM 64B",
+            hops: 4,
+            cycles,
+            dramBytes: 64,
           },
-          ...prev.trace.slice(0, 9),
+          ...prev.trace.slice(0, 11),
         ],
-      };
-    }
-
-    // 0 sharers in Snoop Filter -> fetch from SN-F DRAM -> grant E
-    me.state = "E";
-    me.valA = memA;
-    me.valB = memB;
-    totalHops += 4;
-    const { hnState, hnOwner } = deriveHnState(cores);
-    const flit = `REQ:ReadShared(C${coreIdx}→HN) → SF Miss (0 snoops!) → SN-F DRAM 64B → CompData_E(→C${coreIdx})`;
-    return {
-      step,
-      cores,
-      memA,
-      memB,
-      hnState,
-      hnOwner,
-      sfHit: false,
-      flit,
-      pingPongs,
-      invalidations,
-      dramWritebacks,
-      totalHops,
-      note: `Zero peer sharers in HN-F Snoop Filter! Zero peer snoops sent; DRAM supplies 64 B and HN-F grants Exclusive (E) to Core ${coreIdx}.`,
-      links: { reqCore: coreIdx, snpCores: [], datFrom: "DRAM", datTo: coreIdx, vc: "DAT" },
-      trace: [
-        {
-          step,
-          actor: `C${coreIdx} Read ${field === "A" ? "x" : "y"}`,
-          transition: "I → E",
-          flits: "SF Miss → DRAM → CompData_E",
-          hops: 4,
-          dramBytes: 64,
-        },
-        ...prev.trace.slice(0, 9),
-      ],
+      },
+      anim: {
+        phases: [
+          [{ vc: "REQ", label: "ReadShared", from: coreIdx, to: "HN", color: "var(--color-trace-bl)" }],
+          [{ vc: "DRAM", label: "RdDRAM 64B", from: "HN", to: "DRAM", color: "var(--color-accent)" }],
+          [{ vc: "DAT", label: "CompData_E", from: "DRAM", to: "HN", color: "var(--color-good)" }],
+          [
+            { vc: "DAT", label: "CompData_E", from: "HN", to: coreIdx, color: "var(--color-good)" },
+            { vc: "RSP", label: "CompAck", from: coreIdx, to: "HN", color: "var(--color-accent)" },
+          ],
+        ],
+        targetCore: coreIdx,
+        highlightEdge: "I→E",
+        pocqLockedDuringPhases: true,
+      },
     };
   }
 
-  // Write operation
+  // Write op
   if (me.state === "M") {
     if (field === "A") me.valA += 1;
     else me.valB += 1;
+    const cycles = 1;
+    totalCycles += cycles;
+    localHitCycles += cycles;
+    me.lastOp = "Local Wr Hit (M)";
     return {
-      ...prev,
-      step,
-      cores,
-      flit: `C${coreIdx} L1D WRITE HIT (M) — 0 NoC flits`,
-      note: `Core ${coreIdx} already holds unique Modified ownership. Writes ${fieldLabel} locally in 1 cycle.`,
-      links: { reqCore: null, snpCores: [], datFrom: null, datTo: null, vc: "IDLE" },
-      trace: [
-        {
-          step,
-          actor: `C${coreIdx} Write ${field === "A" ? "x" : "y"}`,
-          transition: "M → M",
-          flits: "Local Hit (0 flits)",
-          hops: 0,
-          dramBytes: 0,
-        },
-        ...prev.trace.slice(0, 9),
-      ],
+      next: {
+        ...prev,
+        step,
+        cores,
+        totalCycles,
+        localHitCycles,
+        lastModifiedField: field,
+        lastEdge: "M→M",
+        flit: `C${coreIdx} L1D WRITE HIT (M) — 1 cyc · 0 NoC flits`,
+        note: `Core ${coreIdx} already holds unique Modified ownership. Updates ${fieldLabel} locally in 1 cycle with zero coherence traffic.`,
+        trace: [
+          {
+            step,
+            actor: `C${coreIdx} Wr ${field === "A" ? "x" : "y"}`,
+            transition: "M → M",
+            flits: "Local Hit (0 flits)",
+            hops: 0,
+            cycles,
+            dramBytes: 0,
+          },
+          ...prev.trace.slice(0, 11),
+        ],
+      },
+      anim: { phases: [], targetCore: coreIdx, highlightEdge: "M→M", pocqLockedDuringPhases: false },
     };
   }
 
@@ -316,31 +444,42 @@ function applyCoherenceOp(
     me.state = "M";
     if (field === "A") me.valA += 1;
     else me.valB += 1;
+    const cycles = 1;
+    totalCycles += cycles;
+    localHitCycles += cycles;
+    me.lastOp = "SILENT E → M";
     const { hnState, hnOwner } = deriveHnState(cores);
     return {
-      ...prev,
-      step,
-      cores,
-      hnState,
-      hnOwner,
-      flit: `C${coreIdx} SILENT UPGRADE (E → M) — 0 coherence flits`,
-      note: `Exclusive (E) guarantees zero peer copies exist globally. Core ${coreIdx} silently transitions E → M without contacting HN-F.`,
-      links: { reqCore: null, snpCores: [], datFrom: null, datTo: null, vc: "IDLE" },
-      trace: [
-        {
-          step,
-          actor: `C${coreIdx} Write ${field === "A" ? "x" : "y"}`,
-          transition: "E → M (Silent)",
-          flits: "0 flits (Silent E→M)",
-          hops: 0,
-          dramBytes: 0,
-        },
-        ...prev.trace.slice(0, 9),
-      ],
+      next: {
+        ...prev,
+        step,
+        cores,
+        hnState,
+        hnOwner,
+        totalCycles,
+        localHitCycles,
+        lastModifiedField: field,
+        lastEdge: "E→M",
+        flit: `C${coreIdx} SILENT UPGRADE (E → M) — 1 cyc · 0 coherence flits!`,
+        note: `Exclusive (E) guarantees zero peer copies exist globally. Core ${coreIdx} silently transitions E → M without sending a single packet!`,
+        trace: [
+          {
+            step,
+            actor: `C${coreIdx} Wr ${field === "A" ? "x" : "y"}`,
+            transition: "E → M (Silent)",
+            flits: "0 flits (Silent E→M)",
+            hops: 0,
+            cycles,
+            dramBytes: 0,
+          },
+          ...prev.trace.slice(0, 11),
+        ],
+      },
+      anim: { phases: [], targetCore: coreIdx, highlightEdge: "E→M", pocqLockedDuringPhases: false },
     };
   }
 
-  // Write miss or upgrade from S/O/F -> ReadUnique / CleanUnique (RFO)
+  // Write miss / upgrade RFO
   const hadOtherOwner = cores.some((c, i) => i !== coreIdx && (c.state === "M" || c.state === "O"));
   const snpTargets: number[] = [];
   let latestA = me.state !== "I" ? me.valA : memA;
@@ -355,73 +494,119 @@ function applyCoherenceOp(
         dataSource = i;
       }
       c.state = "I";
+      c.lastOp = "Invalidated (SnpUnique)";
       snpTargets.push(i);
     }
   });
+
+  if (isRfoRaceStep) {
+    cores[0].transient = "SM^A → IM^A (Lost Race!)";
+  }
 
   const isUpgradeOnly = oldState === "S" || oldState === "O" || oldState === "F";
   me.state = "M";
   me.valA = latestA + (field === "A" ? 1 : 0);
   me.valB = latestB + (field === "B" ? 1 : 0);
+  me.lastOp = `Acquired M (${isUpgradeOnly ? "Upgrade" : "RFO"})`;
   if (hadOtherOwner) pingPongs += 1;
   invalidations += snpTargets.length;
   const hops = snpTargets.length > 0 ? 3 : 4;
+  const cycles = snpTargets.length > 0 ? 45 : 140;
   totalHops += hops;
+  totalCycles += cycles;
+  stallCycles += cycles;
   const dramBytes = !isUpgradeOnly && dataSource === "DRAM" ? 64 : 0;
   const { hnState, hnOwner } = deriveHnState(cores);
 
   const cmd = isUpgradeOnly ? "CleanUnique" : "ReadUnique(RFO)";
-  const snpStr =
-    snpTargets.length > 0
-      ? `SNP:SnpUnique(→C${snpTargets.join(",C")})`
-      : "SF Miss (0 snoops)";
+  const phases: FlightLeg[][] = [[{ vc: "REQ", label: cmd, from: coreIdx, to: "HN", color: "var(--color-trace-bl)" }]];
+
+  if (snpTargets.length > 0) {
+    phases.push(
+      snpTargets.map((t) => ({
+        vc: "SNP" as const,
+        label: "SnpUnique",
+        from: "HN" as const,
+        to: t,
+        color: "var(--color-bad)",
+      })),
+    );
+    if (typeof dataSource === "number" && !isUpgradeOnly) {
+      phases.push([{ vc: "DAT", label: "CompData_UC (DCT)", from: dataSource, to: coreIdx, color: "var(--color-good)" }]);
+    } else {
+      phases.push(
+        snpTargets.map((t) => ({
+          vc: "RSP" as const,
+          label: "SnpResp_I",
+          from: t,
+          to: "HN" as const,
+          color: "var(--color-muted)",
+        })),
+      );
+      phases.push([{ vc: "DAT", label: "CompDBID / UC", from: "HN", to: coreIdx, color: "var(--color-good)" }]);
+    }
+  } else {
+    phases.push([{ vc: "DRAM", label: "RdDRAM 64B", from: "HN", to: "DRAM", color: "var(--color-accent)" }]);
+    phases.push([{ vc: "DAT", label: "CompData_UC", from: "DRAM", to: "HN", color: "var(--color-good)" }]);
+    phases.push([{ vc: "DAT", label: "CompData_UC", from: "HN", to: coreIdx, color: "var(--color-good)" }]);
+  }
+  phases.push([{ vc: "RSP", label: "CompAck", from: coreIdx, to: "HN", color: "var(--color-accent)" }]);
+
+  const snpStr = snpTargets.length > 0 ? `SNP:SnpUnique(→C${snpTargets.join(",C")})` : "SF Miss (0 snoops)";
   const flit = `REQ:${cmd}(C${coreIdx}→HN) → ${snpStr} → CompData_UC + CompAck`;
 
+  const note = isRfoRaceStep
+    ? "Serialization Race: C0 & C1 both issued CleanUnique from S (entering SM^A). HN-F serialized C1 first! SnpUnique downgrades C0 from SM^A → IM^A before C0 retries its RFO."
+    : snpTargets.length > 0
+      ? `Core ${coreIdx} issues ${cmd} for ${fieldLabel}. HN-F broadcasts ${snpTargets.length} targeted SnpUnique invalidation(s) to enforce SWMR${hadOtherOwner ? " — CACHE-LINE PING-PONG (+45 cyc stall)!" : "."}`
+      : `Core ${coreIdx} fetches 64 B from DRAM directly into Modified (M) via ReadUnique.`;
+
+  const edge = isUpgradeOnly ? "S→M" : "I→M";
+
   return {
-    step,
-    cores,
-    memA,
-    memB,
-    hnState,
-    hnOwner,
-    sfHit: snpTargets.length > 0 || isUpgradeOnly,
-    flit,
-    pingPongs,
-    invalidations,
-    dramWritebacks,
-    totalHops,
-    note:
-      snpTargets.length > 0
-        ? `Core ${coreIdx} issues ${cmd} for ${fieldLabel}. HN-F sends ${snpTargets.length} targeted invalidation(s) to satisfy SWMR before granting M${hadOtherOwner ? " (Cache-line Ping-Pong!)" : ""}.`
-        : `Core ${coreIdx} fetches 64 B from DRAM directly into Modified (M) via ReadUnique.`,
-    links: {
-      reqCore: coreIdx,
-      snpCores: snpTargets,
-      datFrom: isUpgradeOnly ? "HN" : dataSource,
-      datTo: coreIdx,
-      vc: snpTargets.length > 0 ? "SNP" : "DAT",
+    next: {
+      step,
+      cores,
+      memA,
+      memB,
+      hnState,
+      hnOwner,
+      sfHit: snpTargets.length > 0 || isUpgradeOnly,
+      flit,
+      pingPongs,
+      invalidations,
+      dramWritebacks,
+      totalHops,
+      totalCycles,
+      localHitCycles,
+      stallCycles,
+      lastModifiedField: field,
+      lastEdge: edge,
+      note,
+      trace: [
+        {
+          step,
+          actor: `C${coreIdx} Wr ${field === "A" ? "x" : "y"}`,
+          transition: `${oldState} → M`,
+          flits: `${cmd} (${snpTargets.length} inv)`,
+          hops,
+          cycles,
+          dramBytes,
+        },
+        ...prev.trace.slice(0, 11),
+      ],
     },
-    trace: [
-      {
-        step,
-        actor: `C${coreIdx} Write ${field === "A" ? "x" : "y"}`,
-        transition: `${oldState} → M`,
-        flits: `${cmd} (${snpTargets.length} inv)`,
-        hops,
-        dramBytes,
-      },
-      ...prev.trace.slice(0, 9),
-    ],
+    anim: { phases, targetCore: coreIdx, highlightEdge: edge, pocqLockedDuringPhases: true },
   };
 }
 
 const SCENARIO_SCRIPTS: Record<
   CoherenceScenario,
-  { label: string; desc: string; ops: Array<{ core: number; op: "R" | "W"; field: "A" | "B"; transientNote?: string }> }
+  { label: string; desc: string; ops: Array<{ core: number; op: "R" | "W"; field: "A" | "B" }> }
 > = {
   false_sharing: {
     label: "False Sharing (x vs y)",
-    desc: "C0 writes x (+0x00) while C1 writes y (+0x04) on the same 64 B line — triggering continuous M↔I RFO ping-ponging.",
+    desc: "C0 writes x (+0x00) while C1 writes y (+0x04) on the same 64 B block — watch M↔I ping-pong packets saturate the mesh.",
     ops: [
       { core: 0, op: "W", field: "A" },
       { core: 1, op: "W", field: "B" },
@@ -433,7 +618,7 @@ const SCENARIO_SCRIPTS: Record<
   },
   shared: {
     label: "True Sharing (Producer→Consumer)",
-    desc: "C0 initializes x (I→E→M), then C1 & C2 read x (watch MOESI M→O dirty sharing vs MESI writeback!), then C1 updates x.",
+    desc: "C0 initializes x (I→E→M), then C1 & C2 read x (compare MOESI M→O DCT vs MESI CopyBack to DRAM!), then C1 updates x.",
     ops: [
       { core: 0, op: "R", field: "A" },
       { core: 0, op: "W", field: "A" },
@@ -444,7 +629,7 @@ const SCENARIO_SCRIPTS: Record<
   },
   broadcast: {
     label: "Read-Only Broadcast (MESIF)",
-    desc: "All 4 cores read read-mostly line x. Watch E→F/S and MESIF single-forwarder selection vs MOESI.",
+    desc: "All 4 cores read read-mostly line x. Watch E→F/S and designated forwarder cache-to-cache delivery.",
     ops: [
       { core: 0, op: "R", field: "A" },
       { core: 1, op: "R", field: "A" },
@@ -455,7 +640,7 @@ const SCENARIO_SCRIPTS: Record<
   },
   rfo_race: {
     label: "Simultaneous RFO Race (SM^A → IM^A)",
-    desc: "C0 and C1 both hold Shared (S) and issue CleanUnique simultaneously. Watch HN-F serialize C1 first, forcing C0's transient SM^A → IM^A downgrade!",
+    desc: "C0 and C1 both hold Shared (S) and race with CleanUnique. HN-F serializes C1 first, forcing C0's transient SM^A → IM^A downgrade!",
     ops: [
       { core: 0, op: "R", field: "A" },
       { core: 1, op: "R", field: "A" },
@@ -471,100 +656,186 @@ export function CoherenceLab() {
   const [snap, setSnap] = useState<CoherenceSnapshot>(() => initCoherence());
   const [autoIdx, setAutoIdx] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState<SpeedMode>(1);
+
+  // Smooth rAF packet-flight state
+  const [activeAnim, setActiveAnim] = useState<AnimSequence | null>(null);
+  const [phaseIdx, setPhaseIdx] = useState(0);
+  const [phaseProgress, setPhaseProgress] = useState(0);
+  const pendingNextRef = useRef<CoherenceSnapshot | null>(null);
+  const rafRef = useRef<number | null>(null);
 
   const script = SCENARIO_SCRIPTS[scenario].ops;
 
-  const stepScript = (idx: number, proto: ProtocolMode, scen: CoherenceScenario) => {
-    const item = SCENARIO_SCRIPTS[scen].ops[idx];
-    if (!item) return;
-    setSnap((prev) => {
-      const next = applyCoherenceOp(prev, item.core, item.op, item.field, proto);
-      if (scen === "rfo_race" && idx === 2) {
-        // Highlight transient SM^A -> IM^A race on Core 0
-        next.cores[0].transient = "SM^A → IM^A (Lost HN race!)";
-        next.note =
-          "Serialization Race: C0 & C1 both issued CleanUnique from S (entering SM^A). HN-F serialized C1 first! C0 received SnpUnique while in SM^A, forcing downgrade SM^A → IM^A before C0 retries its RFO.";
-      }
-      return next;
-    });
+  const stopRaf = () => {
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
   };
 
+  const resetAll = (newProto?: ProtocolMode, newScen?: CoherenceScenario) => {
+    stopRaf();
+    setPlaying(false);
+    setActiveAnim(null);
+    pendingNextRef.current = null;
+    setPhaseIdx(0);
+    setPhaseProgress(0);
+    if (newProto) setProtocol(newProto);
+    if (newScen) setScenario(newScen);
+    setSnap(initCoherence());
+    setAutoIdx(0);
+  };
+
+  const launchAnimatedOp = (
+    coreIdx: number,
+    op: "R" | "W",
+    field: "A" | "B",
+    proto: ProtocolMode,
+    isRace = false,
+  ) => {
+    stopRaf();
+    // Flush any pending previous snapshot cleanly before starting next
+    const baseSnap = pendingNextRef.current ?? snap;
+    if (pendingNextRef.current) {
+      setSnap(pendingNextRef.current);
+      pendingNextRef.current = null;
+    }
+
+    const { next, anim } = computeCoherenceTransition(baseSnap, coreIdx, op, field, proto, isRace);
+    if (anim.phases.length === 0) {
+      // Local hit or silent E->M: commit immediately with short pulse
+      setSnap(next);
+      setActiveAnim({ ...anim, phases: [] });
+      return;
+    }
+
+    pendingNextRef.current = next;
+    setActiveAnim(anim);
+    setPhaseIdx(0);
+    setPhaseProgress(0);
+
+    const msPerPhase = Math.round(460 / speed);
+    let curPhase = 0;
+    let startTs = performance.now();
+
+    const tick = (now: number) => {
+      const elapsed = now - startTs;
+      const t = Math.min(1, elapsed / msPerPhase);
+      setPhaseIdx(curPhase);
+      setPhaseProgress(t);
+
+      if (t >= 1) {
+        if (curPhase + 1 < anim.phases.length) {
+          curPhase += 1;
+          startTs = now;
+          rafRef.current = requestAnimationFrame(tick);
+        } else {
+          // Animation complete -> commit architectural state
+          setSnap(next);
+          pendingNextRef.current = null;
+          setActiveAnim(null);
+          rafRef.current = null;
+        }
+      } else {
+        rafRef.current = requestAnimationFrame(tick);
+      }
+    };
+
+    rafRef.current = requestAnimationFrame(tick);
+  };
+
+  // Auto-play driver: waits until activeAnim finishes before launching next step
   useEffect(() => {
     if (!playing) return;
-    const id = window.setInterval(() => {
-      setAutoIdx((idx) => {
-        if (idx >= script.length) {
-          setPlaying(false);
-          return idx;
-        }
-        stepScript(idx, protocol, scenario);
-        return idx + 1;
-      });
-    }, 900);
-    return () => window.clearInterval(id);
-  }, [playing, protocol, scenario, script.length]);
+    if (activeAnim && activeAnim.phases.length > 0) return;
+
+    const timer = window.setTimeout(() => {
+      if (autoIdx >= script.length) {
+        setPlaying(false);
+        return;
+      }
+      const item = script[autoIdx];
+      launchAnimatedOp(item.core, item.op, item.field, protocol, scenario === "rfo_race" && autoIdx === 2);
+      setAutoIdx((i) => i + 1);
+    }, activeAnim ? Math.round(280 / speed) : Math.round(520 / speed));
+
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing, autoIdx, activeAnim, protocol, scenario, speed]);
+
+  useEffect(() => () => stopRaf(), []);
 
   const sharerMask = snap.cores.map((c) => (c.state === "I" ? "0" : "1")).join("");
   const swmrValid =
     snap.cores.filter((c) => c.state === "M" || c.state === "E").length <= 1 &&
     snap.cores.filter((c) => c.state === "O").length <= 1;
 
-  const coreCoords = [
-    { x: 95, y: 38 },
-    { x: 545, y: 38 },
-    { x: 95, y: 174 },
-    { x: 545, y: 174 },
-  ];
+  const activeFlights = activeAnim && activeAnim.phases[phaseIdx] ? activeAnim.phases[phaseIdx] : [];
+  const pocqLocked = Boolean(activeAnim?.pocqLockedDuringPhases);
+  const activeEdge = activeAnim?.highlightEdge ?? snap.lastEdge;
+
+  // Latency proportions for visual bar
+  const totalBarCyc = Math.max(1, snap.localHitCycles + snap.stallCycles);
+  const localPct = (snap.localHitCycles / totalBarCyc) * 100;
+  const stallPct = (snap.stallCycles / totalBarCyc) * 100;
 
   return (
     <section id="lab-coherence" className="scroll-mt-24 my-10 rounded-lg border border-accent/40 bg-surface">
       <header className="flex flex-wrap items-end justify-between gap-3 border-b border-border px-4 py-4">
         <div>
           <p className="font-mono text-[0.7rem] tracking-[0.16em] text-accent uppercase">
-            Module 5 interactive lab — multi-protocol CHI / directory coherence animator
+            Module 5 animated workbench — CHI virtual-channel flit &amp; MOESI/MESIF simulator
           </p>
           <h3 className="text-xl font-semibold text-fg">
-            4-core {protocol} / HN-F snoop-filter &amp; false-sharing workbench
+            4-core {protocol} / HN-F snoop-filter &amp; false-sharing visualizer
           </h3>
           <p className="mt-1 max-w-2xl text-sm text-muted">
             {SCENARIO_SCRIPTS[scenario].desc}
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
-          {(["MOESI", "MESI", "MESIF"] as ProtocolMode[]).map((p) => (
-            <button
-              key={p}
-              type="button"
-              onClick={() => {
-                setPlaying(false);
-                setProtocol(p);
-                setSnap(initCoherence());
-                setAutoIdx(0);
-              }}
-              className={`min-h-9 rounded border px-3 font-mono text-xs ${
-                protocol === p
-                  ? "border-trace-bl bg-trace-bl/20 text-trace-bl font-semibold"
-                  : "border-border bg-surface-2 text-fg"
-              }`}
-            >
-              {p}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex gap-1">
+            {(["MOESI", "MESI", "MESIF"] as ProtocolMode[]).map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => resetAll(p, undefined)}
+                className={`min-h-9 rounded border px-3 font-mono text-xs ${
+                  protocol === p
+                    ? "border-trace-bl bg-trace-bl/20 text-trace-bl font-semibold"
+                    : "border-border bg-surface-2 text-fg"
+                }`}
+              >
+                {p}
+              </button>
+            ))}
+          </div>
+          <div className="flex gap-1 border-l border-border pl-2" role="group" aria-label="Playback speed">
+            {([0.25, 0.5, 1, 2] as SpeedMode[]).map((sp) => (
+              <button
+                key={sp}
+                type="button"
+                onClick={() => setSpeed(sp)}
+                className={`min-h-9 whitespace-nowrap rounded border px-2 font-mono text-[0.7rem] tabular-nums ${
+                  speed === sp ? "border-accent bg-accent/20 text-accent font-semibold" : "border-border bg-bg text-muted"
+                }`}
+              >
+                {sp}×
+              </button>
+            ))}
+          </div>
         </div>
       </header>
 
+      {/* Scenario Selector */}
       <div className="flex flex-wrap gap-1.5 border-b border-border bg-bg/50 px-4 py-2.5">
         {(Object.keys(SCENARIO_SCRIPTS) as CoherenceScenario[]).map((s) => (
           <button
             key={s}
             type="button"
-            onClick={() => {
-              setPlaying(false);
-              setScenario(s);
-              setSnap(initCoherence());
-              setAutoIdx(0);
-            }}
+            onClick={() => resetAll(undefined, s)}
             className={`min-h-8 rounded border px-2.5 font-mono text-[0.72rem] ${
               scenario === s
                 ? "border-accent bg-accent text-accent-fg font-medium"
@@ -576,120 +847,308 @@ export function CoherenceLab() {
         ))}
       </div>
 
-      {/* Live CHI NoC SVG Schematic */}
-      <div className="border-b border-border bg-bg/40 px-4 py-3">
-        <svg viewBox="0 0 640 214" className="h-auto w-full" role="img" aria-label="4-core CHI directory topology">
-          {/* Links from each core to center HN-F (320, 106) */}
-          {coreCoords.map((pos, idx) => {
-            const isReq = snap.links.reqCore === idx;
-            const isSnp = snap.links.snpCores.includes(idx);
-            const isDat = snap.links.datTo === idx || snap.links.datFrom === idx;
-            const stroke = isSnp
-              ? "var(--color-bad)"
-              : isDat
-                ? "var(--color-good)"
-                : isReq
-                  ? "var(--color-trace-bl)"
-                  : "var(--color-border)";
-            const width = isReq || isSnp || isDat ? 2.4 : 1.2;
-            return (
-              <g key={`link-${idx}`}>
+      {/* Main Split Visualization Grid: Animated CHI Mesh + Live MOESI FSM & 64B Line */}
+      <div className="grid gap-3 border-b border-border bg-bg/40 p-4 lg:grid-cols-12">
+        {/* Left 7 cols: Live Animated CHI Mesh Topology */}
+        <div className="rounded-md border border-border bg-bg p-3 lg:col-span-7">
+          <div className="mb-2 flex items-center justify-between">
+            <span className="font-mono text-[0.65rem] tracking-[0.14em] text-muted uppercase">
+              CHI 2D NoC Packet Flight (REQ · SNP · DAT · RSP)
+            </span>
+            <span className="font-mono text-[0.7rem] text-accent">
+              {activeAnim && activeAnim.phases.length > 0
+                ? `Phase ${phaseIdx + 1}/${activeAnim.phases.length}: VC:${activeFlights[0]?.vc ?? "—"}`
+                : "Mesh Idle"}
+            </span>
+          </div>
+
+          <svg viewBox="0 0 640 245" className="h-auto w-full" role="img" aria-label="Animated 4-core CHI coherence topology">
+            {/* Static topology wires */}
+            {[0, 1, 2, 3].map((idx) => {
+              const p = NODE_POS[idx];
+              const hn = NODE_POS.HN;
+              const isFlitHere = activeFlights.some(
+                (f) => (f.from === idx && f.to === "HN") || (f.from === "HN" && f.to === idx),
+              );
+              const flight = activeFlights.find(
+                (f) => (f.from === idx && f.to === "HN") || (f.from === "HN" && f.to === idx),
+              );
+              return (
                 <line
-                  x1={pos.x}
-                  y1={pos.y}
-                  x2={320}
-                  y2={106}
-                  stroke={stroke}
-                  strokeWidth={width}
-                  strokeDasharray={isSnp ? "4 3" : undefined}
+                  key={`wire-${idx}`}
+                  x1={p.x}
+                  y1={p.y}
+                  x2={hn.x}
+                  y2={hn.y}
+                  stroke={isFlitHere && flight ? flight.color : "var(--color-border)"}
+                  strokeWidth={isFlitHere ? 2.6 : 1.2}
+                  strokeDasharray={flight?.vc === "SNP" ? "5 3" : undefined}
                 />
-              </g>
-            );
-          })}
+              );
+            })}
 
-          {/* Direct Cache Transfer (DCT) link if peer-to-peer */}
-          {typeof snap.links.datFrom === "number" && snap.links.datTo !== null && (
+            {/* Peer-to-peer DCT dashed bus */}
+            {[
+              [0, 1],
+              [2, 3],
+              [0, 2],
+              [1, 3],
+              [0, 3],
+              [1, 2],
+            ].map(([a, b]) => {
+              const dctFlight = activeFlights.find(
+                (f) => (f.from === a && f.to === b) || (f.from === b && f.to === a),
+              );
+              if (!dctFlight) return null;
+              return (
+                <line
+                  key={`dct-${a}-${b}`}
+                  x1={NODE_POS[a].x}
+                  y1={NODE_POS[a].y}
+                  x2={NODE_POS[b].x}
+                  y2={NODE_POS[b].y}
+                  stroke={dctFlight.color}
+                  strokeWidth="2.8"
+                  strokeDasharray="6 3"
+                />
+              );
+            })}
+
+            {/* HN to SN-F DRAM wire */}
             <line
-              x1={coreCoords[snap.links.datFrom].x}
-              y1={coreCoords[snap.links.datFrom].y}
-              x2={coreCoords[snap.links.datTo].x}
-              y2={coreCoords[snap.links.datTo].y}
-              stroke="var(--color-good)"
-              strokeWidth="2.4"
-              strokeDasharray="6 3"
-            />
-          )}
-
-          {/* SN-F DRAM link */}
-          <line
-            x1={320}
-            y1={134}
-            x2={320}
-            y2={172}
-            stroke={snap.links.datFrom === "DRAM" || snap.dramWritebacks > 0 ? "var(--color-accent)" : "var(--color-border)"}
-            strokeWidth={snap.links.datFrom === "DRAM" ? 2.4 : 1.2}
-          />
-
-          {/* HN-F Home Node + Snoop Filter */}
-          <rect
-            x="228"
-            y="74"
-            width="184"
-            height="62"
-            rx="6"
-            fill="var(--color-surface)"
-            stroke="var(--color-accent)"
-            strokeWidth="1.6"
-          />
-          <text x="320" y="93" textAnchor="middle" fill="var(--color-accent)" fontSize="10" fontFamily="IBM Plex Mono, monospace">
-            HN-F Dir + SF (0x4000)
-          </text>
-          <text x="320" y="110" textAnchor="middle" fill="var(--color-fg)" fontSize="9" fontFamily="IBM Plex Mono, monospace">
-            {snap.hnState} {snap.hnOwner !== null ? `(Own=C${snap.hnOwner})` : ""}
-          </text>
-          <text x="320" y="125" textAnchor="middle" fill="var(--color-muted)" fontSize="8" fontFamily="IBM Plex Mono, monospace">
-            SF Mask: 0b{sharerMask} · {snap.sfHit ? "SF HIT" : "SF MISS"}
-          </text>
-
-          {/* SN-F DRAM */}
-          <rect x="236" y="170" width="168" height="36" rx="4" fill="var(--color-surface-2)" stroke="var(--color-border)" />
-          <text x="320" y="186" textAnchor="middle" fill="var(--color-fg)" fontSize="9" fontFamily="IBM Plex Mono, monospace">
-            SN-F DRAM (0x4000)
-          </text>
-          <text x="320" y="199" textAnchor="middle" fill="var(--color-muted)" fontSize="8" fontFamily="IBM Plex Mono, monospace">
-            x={snap.memA}, y={snap.memB} {snap.hnState === "DIRTY_OWNER" ? "(STALE vs L1!)" : "(CLEAN)"}
-          </text>
-
-          {/* 4 RN-F Cores */}
-          {snap.cores.map((c, idx) => {
-            const pos = coreCoords[idx];
-            const boxX = pos.x - 76;
-            const boxY = pos.y - 24;
-            const stroke =
-              c.state === "M"
-                ? "var(--color-bad)"
-                : c.state === "O"
+              x1={NODE_POS.HN.x}
+              y1={NODE_POS.HN.y + 32}
+              x2={NODE_POS.DRAM.x}
+              y2={NODE_POS.DRAM.y - 16}
+              stroke={
+                activeFlights.some((f) => f.from === "DRAM" || f.to === "DRAM")
                   ? "var(--color-accent)"
-                  : c.state === "E"
-                    ? "var(--color-good)"
-                    : c.state === "F"
-                      ? "var(--color-trace-blb)"
-                      : c.state === "S"
-                        ? "var(--color-trace-bl)"
-                        : "var(--color-border)";
-            return (
-              <g key={`node-${idx}`}>
-                <rect x={boxX} y={boxY} width="152" height="48" rx="5" fill="var(--color-surface-2)" stroke={stroke} strokeWidth="1.5" />
-                <text x={pos.x - 66} y={boxY + 18} fill="var(--color-fg)" fontSize="10" fontFamily="IBM Plex Mono, monospace">
-                  RN-F {idx} [{c.state}]
-                </text>
-                <text x={pos.x - 66} y={boxY + 35} fill="var(--color-muted)" fontSize="9" fontFamily="IBM Plex Mono, monospace">
-                  {c.state === "I" ? "x=—  y=—" : `x=${c.valA}  y=${c.valB}`}
-                </text>
-              </g>
-            );
-          })}
-        </svg>
+                  : "var(--color-border)"
+              }
+              strokeWidth={activeFlights.some((f) => f.from === "DRAM" || f.to === "DRAM") ? 2.6 : 1.2}
+            />
+
+            {/* Central HN-F Home Node + POCQ */}
+            <rect
+              x="224"
+              y="82"
+              width="192"
+              height="68"
+              rx="6"
+              fill="var(--color-surface)"
+              stroke={pocqLocked ? "var(--color-bad)" : "var(--color-accent)"}
+              strokeWidth={pocqLocked ? 2.2 : 1.5}
+            />
+            <text x="320" y="100" textAnchor="middle" fill="var(--color-accent)" fontSize="10" fontFamily="IBM Plex Mono, monospace">
+              HN-F Dir + SF (0x4000)
+            </text>
+            <text x="320" y="117" textAnchor="middle" fill="var(--color-fg)" fontSize="9" fontFamily="IBM Plex Mono, monospace">
+              {snap.hnState} {snap.hnOwner !== null ? `(Own=C${snap.hnOwner})` : ""}
+            </text>
+            <text
+              x="320"
+              y="134"
+              textAnchor="middle"
+              fill={pocqLocked ? "var(--color-bad)" : "var(--color-muted)"}
+              fontSize="8"
+              fontFamily="IBM Plex Mono, monospace"
+            >
+              {pocqLocked ? "POCQ LOCKED (Awaiting CompAck)" : `SF Mask: 0b${sharerMask} · ${snap.sfHit ? "SF HIT" : "SF MISS"}`}
+            </text>
+
+            {/* SN-F DRAM */}
+            <rect x="228" y="192" width="184" height="40" rx="5" fill="var(--color-surface-2)" stroke="var(--color-border)" />
+            <text x="320" y="209" textAnchor="middle" fill="var(--color-fg)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">
+              SN-F DDR5 DRAM (0x4000)
+            </text>
+            <text x="320" y="224" textAnchor="middle" fill="var(--color-muted)" fontSize="8" fontFamily="IBM Plex Mono, monospace">
+              x={snap.memA}, y={snap.memB} {snap.hnState === "DIRTY_OWNER" ? "· STALE vs L1!" : "· CLEAN"}
+            </text>
+
+            {/* 4 RN-F Core Tiles */}
+            {snap.cores.map((c, idx) => {
+              const p = NODE_POS[idx];
+              const w = 160;
+              const h = 56;
+              const bx = p.x - w / 2;
+              const by = p.y - h / 2;
+              const stroke =
+                c.state === "M"
+                  ? "var(--color-bad)"
+                  : c.state === "O"
+                    ? "var(--color-accent)"
+                    : c.state === "E"
+                      ? "var(--color-good)"
+                      : c.state === "F"
+                        ? "var(--color-trace-blb)"
+                        : c.state === "S"
+                          ? "var(--color-trace-bl)"
+                          : "var(--color-border)";
+              const isSnooped = activeFlights.some((f) => f.vc === "SNP" && f.to === idx);
+              const isRequester = activeAnim?.targetCore === idx;
+              return (
+                <g key={`core-node-${idx}`}>
+                  {(isSnooped || isRequester) && (
+                    <rect
+                      x={bx - 4}
+                      y={by - 4}
+                      width={w + 8}
+                      height={h + 8}
+                      rx="8"
+                      fill="none"
+                      stroke={isSnooped ? "var(--color-bad)" : "var(--color-trace-bl)"}
+                      strokeWidth="1.8"
+                      opacity="0.7"
+                    />
+                  )}
+                  <rect x={bx} y={by} width={w} height={h} rx="5" fill="var(--color-surface-2)" stroke={stroke} strokeWidth="1.6" />
+                  <text x={bx + 10} y={by + 18} fill="var(--color-fg)" fontSize="10" fontFamily="IBM Plex Mono, monospace" fontWeight="bold">
+                    RN-F {idx} [{c.state}]
+                  </text>
+                  <text x={bx + 10} y={by + 34} fill="var(--color-muted)" fontSize="9" fontFamily="IBM Plex Mono, monospace">
+                    {c.state === "I" ? "x=—   y=—" : `x=${c.valA}   y=${c.valB}`}
+                  </text>
+                  <text x={bx + 10} y={by + 48} fill={isSnooped ? "var(--color-bad)" : "var(--color-accent)"} fontSize="7.5" fontFamily="IBM Plex Mono, monospace">
+                    {isSnooped ? "SNOOP PROBE!" : c.lastOp ?? "Idle"}
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Moving Animated CHI Flit Capsules */}
+            {activeFlights.map((f, fIdx) => {
+              const p1 = NODE_POS[f.from];
+              const p2 = NODE_POS[f.to];
+              const cx = p1.x + (p2.x - p1.x) * phaseProgress;
+              const cy = p1.y + (p2.y - p1.y) * phaseProgress;
+              return (
+                <g key={`flit-${fIdx}`}>
+                  <circle cx={cx} cy={cy} r="13" fill={f.color} opacity="0.22" />
+                  <circle cx={cx} cy={cy} r="5.5" fill={f.color} stroke="var(--color-bg)" strokeWidth="1.5" />
+                  <rect
+                    x={cx - 48}
+                    y={cy - 24}
+                    width="96"
+                    height="15"
+                    rx="3"
+                    fill="var(--color-bg)"
+                    stroke={f.color}
+                    strokeWidth="1"
+                  />
+                  <text x={cx} y={cy - 13.5} textAnchor="middle" fill={f.color} fontSize="7.8" fontFamily="IBM Plex Mono, monospace" fontWeight="bold">
+                    {f.label}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+
+        {/* Right 5 cols: Live State Graph + 64B Line Byte-Slice + Cycle Breakdown */}
+        <div className="flex flex-col gap-3 lg:col-span-5">
+          {/* Live MOESI / MESIF State Highlight */}
+          <div className="rounded-md border border-border bg-bg p-3">
+            <div className="mb-1 flex items-center justify-between">
+              <span className="font-mono text-[0.65rem] tracking-[0.14em] text-muted uppercase">
+                Active {protocol} State Transition
+              </span>
+              <span className="font-mono text-xs text-accent font-semibold">{activeEdge}</span>
+            </div>
+            <svg viewBox="0 0 360 105" className="h-auto w-full" role="img" aria-label="Live MOESI state transition highlight">
+              {/* Edges */}
+              <line x1="56" y1="48" x2="124" y2="26" stroke={activeEdge === "I→E" ? "var(--color-good)" : "var(--color-border)"} strokeWidth={activeEdge === "I→E" ? 2.5 : 1.2} />
+              <line x1="56" y1="58" x2="124" y2="80" stroke={activeEdge === "I→S" || activeEdge === "I→F" ? "var(--color-trace-bl)" : "var(--color-border)"} strokeWidth={activeEdge === "I→S" || activeEdge === "I→F" ? 2.5 : 1.2} />
+              <line x1="168" y1="24" x2="258" y2="24" stroke={activeEdge === "E→M" ? "var(--color-good)" : "var(--color-border)"} strokeWidth={activeEdge === "E→M" ? 2.8 : 1.2} />
+              <line x1="168" y1="74" x2="258" y2="30" stroke={activeEdge === "S→M" ? "var(--color-bad)" : "var(--color-border)"} strokeWidth={activeEdge === "S→M" ? 2.6 : 1.2} strokeDasharray="3 2" />
+              <line x1="280" y1="42" x2="280" y2="66" stroke={activeEdge.includes("O") ? "var(--color-accent)" : "var(--color-border)"} strokeWidth={activeEdge.includes("O") ? 2.4 : 1.2} />
+              <line x1="56" y1="40" x2="258" y2="20" stroke={activeEdge === "I→M" ? "var(--color-bad)" : "var(--color-border)"} strokeWidth={activeEdge === "I→M" ? 2.2 : 0.9} strokeDasharray="2 2" />
+
+              {[
+                { id: "I", x: 20, y: 36, col: "var(--color-muted)" },
+                { id: "E", x: 124, y: 10, col: "var(--color-good)" },
+                { id: protocol === "MESIF" ? "S/F" : "S", x: 124, y: 66, col: "var(--color-trace-bl)" },
+                { id: "M", x: 258, y: 10, col: "var(--color-bad)" },
+                { id: protocol === "MOESI" ? "O" : "WB", x: 258, y: 66, col: "var(--color-accent)" },
+              ].map((st) => {
+                const isLit = activeEdge.includes(st.id.replace("/F", ""));
+                return (
+                  <g key={st.id}>
+                    <rect
+                      x={st.x}
+                      y={st.y}
+                      width="44"
+                      height="28"
+                      rx="5"
+                      fill={isLit ? st.col : "var(--color-surface-2)"}
+                      opacity={isLit ? 0.25 : 1}
+                      stroke={st.col}
+                      strokeWidth={isLit ? 2 : 1}
+                    />
+                    <text x={st.x + 22} y={st.y + 18} textAnchor="middle" fill={isLit ? st.col : "var(--color-fg)"} fontSize="10" fontFamily="IBM Plex Mono, monospace" fontWeight="bold">
+                      {st.id}
+                    </text>
+                  </g>
+                );
+              })}
+            </svg>
+          </div>
+
+          {/* 64-Byte Line Anatomy (Why False Sharing Happens!) */}
+          <div className="rounded-md border border-border bg-bg p-3">
+            <div className="mb-1.5 flex items-center justify-between">
+              <span className="font-mono text-[0.65rem] tracking-[0.14em] text-muted uppercase">
+                64 B Coherence Atom (PA 0x4000..0x403F)
+              </span>
+              <span className="font-mono text-[0.68rem] text-bad">
+                {scenario === "false_sharing" ? "x & y share 1 line!" : "Single shared block"}
+              </span>
+            </div>
+            <div className="grid grid-cols-8 gap-1">
+              {[0, 1, 2, 3, 4, 5, 6, 7].map((dw) => {
+                const isSlot0 = dw === 0;
+                return (
+                  <div
+                    key={dw}
+                    className={`rounded border px-1 py-1.5 text-center font-mono text-[0.65rem] ${
+                      isSlot0
+                        ? snap.lastModifiedField === "A"
+                          ? "border-accent bg-accent/20 text-accent font-bold"
+                          : snap.lastModifiedField === "B"
+                            ? "border-trace-bl bg-trace-bl/20 text-trace-bl font-bold"
+                            : "border-accent/60 bg-surface-2 text-fg"
+                        : "border-border bg-surface-2/40 text-muted"
+                    }`}
+                  >
+                    <div>+0x{(dw * 8).toString(16).padStart(2, "0")}</div>
+                    <div className="text-[0.6rem]">
+                      {isSlot0 ? (scenario === "false_sharing" ? "x | y" : "x") : "pad"}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <p className="mt-1.5 font-mono text-[0.68rem] text-muted">
+              {scenario === "false_sharing"
+                ? "Because x (+0x00) & y (+0x04) sit in DW0 of one 64 B line, SWMR invalidates ALL 64 bytes on every write! Fix: alignas(64) puts y at 0x4040."
+                : "Entire 64 B block transitions atomically between M / O / E / S / I across cores."}
+            </p>
+          </div>
+
+          {/* Local Hit vs. Coherence Stall Latency Split Bar */}
+          <div className="rounded-md border border-border bg-bg p-3">
+            <div className="mb-1 flex items-center justify-between font-mono text-[0.68rem]">
+              <span className="text-muted uppercase">Cycle Breakdown ({snap.totalCycles} cyc total)</span>
+              <span>
+                <span className="text-good">{snap.localHitCycles} Hit</span> ·{" "}
+                <span className="text-bad">{snap.stallCycles} Stall</span>
+              </span>
+            </div>
+            <div className="flex h-3 w-full overflow-hidden rounded bg-surface-2">
+              <div style={{ width: `${localPct}%` }} className="bg-good transition-all duration-300" />
+              <div style={{ width: `${stallPct}%` }} className="bg-bad transition-all duration-300" />
+            </div>
+          </div>
+        </div>
       </div>
 
       {/* 4 Core Interactive Control Cards */}
@@ -720,7 +1179,7 @@ export function CoherenceLab() {
                   type="button"
                   onClick={() => {
                     setPlaying(false);
-                    setSnap((prev) => applyCoherenceOp(prev, idx, "R", targetField, protocol));
+                    launchAnimatedOp(idx, "R", targetField, protocol);
                   }}
                   className="min-h-9 rounded border border-border bg-surface-2 font-mono text-xs text-fg hover:border-trace-bl"
                 >
@@ -730,7 +1189,7 @@ export function CoherenceLab() {
                   type="button"
                   onClick={() => {
                     setPlaying(false);
-                    setSnap((prev) => applyCoherenceOp(prev, idx, "W", targetField, protocol));
+                    launchAnimatedOp(idx, "W", targetField, protocol);
                   }}
                   className="min-h-9 rounded border border-border bg-surface-2 font-mono text-xs text-fg hover:border-accent"
                 >
@@ -753,7 +1212,7 @@ export function CoherenceLab() {
           ["INVALIDATIONS", `${snap.invalidations}`],
           ["LINE PING-PONGS", `${snap.pingPongs}`],
           ["DRAM WRITEBACKS", `${snap.dramWritebacks}`],
-          ["NOC HOPS", `${snap.totalHops}`],
+          ["NOC HOPS / CYC", `${snap.totalHops}h · ${snap.totalCycles}c`],
         ].map(([k, v]) => (
           <div key={k} className="rounded-md border border-border bg-bg px-3 py-2">
             <p className="font-mono text-[0.65rem] tracking-[0.14em] text-muted uppercase">{k}</p>
@@ -775,7 +1234,7 @@ export function CoherenceLab() {
                 <span className="text-accent">#{t.step} {t.actor}</span>
                 <span className="text-fg">{t.transition}</span>
                 <span>{t.flits}</span>
-                <span>{t.hops} hops · {t.dramBytes}B DRAM</span>
+                <span>{t.hops}h · {t.cycles} cyc · {t.dramBytes}B DRAM</span>
               </div>
             ))}
           </div>
@@ -786,11 +1245,7 @@ export function CoherenceLab() {
         <button
           type="button"
           className="min-h-11 rounded-md border border-border bg-surface-2 px-4 text-sm text-fg"
-          onClick={() => {
-            setPlaying(false);
-            setSnap(initCoherence());
-            setAutoIdx(0);
-          }}
+          onClick={() => resetAll()}
         >
           Reset
         </button>
@@ -800,7 +1255,8 @@ export function CoherenceLab() {
           onClick={() => {
             setPlaying(false);
             if (autoIdx < script.length) {
-              stepScript(autoIdx, protocol, scenario);
+              const item = script[autoIdx];
+              launchAnimatedOp(item.core, item.op, item.field, protocol, scenario === "rfo_race" && autoIdx === 2);
               setAutoIdx((i) => i + 1);
             }
           }}
@@ -812,8 +1268,9 @@ export function CoherenceLab() {
           className="min-h-11 rounded-md bg-accent px-4 text-sm font-medium text-accent-fg"
           onClick={() => {
             if (autoIdx >= script.length) {
-              setSnap(initCoherence());
-              setAutoIdx(0);
+              resetAll();
+              window.setTimeout(() => setPlaying(true), 20);
+              return;
             }
             setPlaying((p) => !p);
           }}
