@@ -1,4 +1,5 @@
 import { Chapter, Checklist, DiagramFrame, Equation, Layer, Matrix } from "@/manual/ui";
+import { SecurityLab } from "@/manual/SecurityLab";
 
 export function Module8() {
   return (
@@ -17,6 +18,7 @@ export function Module8() {
       <Topic67 />
       <Topic68 />
       <Topic69 />
+      <SecurityLab />
       <Topic70 />
     </>
   );

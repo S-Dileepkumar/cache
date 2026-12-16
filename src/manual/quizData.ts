@@ -36,11 +36,20 @@ export type SchematicKind =
   | "victim_cache_swap"
   | "arm_ldar_stlr"
   | "page_walk_cache"
-  | "thp_tlb_reach";
+  | "thp_tlb_reach"
+  | "hbm4_2048b"
+  | "cxl3_bi_snp"
+  | "ucie_vc_flow"
+  | "smem_bank_pad"
+  | "spectre_rob_lfb"
+  | "cat_mte_isolation"
+  | "ras_poison_srar"
+  | "roofline_ridge_shift"
+  | "numa_stride_pad";
 
 export interface QuizQuestion {
   id: string;
-  moduleNum: 1 | 2 | 3 | 4 | 5 | 6;
+  moduleNum: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
   moduleName: string;
   topicNum: number;
   topicAnchor: string;
@@ -852,7 +861,208 @@ export const ROUND_2_QUESTIONS: QuizQuestion[] = [
   },
 ];
 
-const ALL_QUESTIONS: QuizQuestion[] = [...ROUND_1_QUESTIONS, ...ROUND_2_QUESTIONS];
+export const ADVANCED_M7_M9_QUESTIONS: QuizQuestion[] = [
+  {
+    id: "q-m7-hbm4",
+    moduleNum: 7,
+    moduleName: "Modern Memory Fabrics & Accelerator Memory",
+    topicNum: 63,
+    topicAnchor: "t63",
+    difficulty: "Fellow",
+    title: "HBM4 2048-Bit Interface vs. Pin-Speed Scaling on 2.5D Interposer",
+    scenario:
+      "HBM4 doubles per-stack bus width from 1024 bits (HBM3e) to 2048 bits while keeping per-pin DQ data rates modest (~6.4–8.0 Gbps). Why do accelerator architects double silicon interposer micro-bumps to 2048 bits instead of pushing SerDes-like 32 Gbps DRAM pins?",
+    options: [
+      "HBM4 eliminates Through-Silicon Vias (TSVs) completely",
+      "Dynamic pin power scales quadratically with voltage and linearly with frequency (CV²f); wide, slow, ultra-short 2.5D interposer traces deliver >1.6–2.0 TB/s per stack at ~3–4 pJ/bit without blowing the base-die thermal envelope",
+      "2048-bit HBM4 buses remove the need for DRAM row activation or refresh",
+      "Wide buses eliminate L1 and L2 caches on GPUs",
+    ],
+    correctIdx: 1,
+    equation: "BW_stack = (2048 bits / 8) × 6.4 Gbps = 1,638 GB/s   at   E_bit ≈ 3–4 pJ/bit (short 2.5D interposer)",
+    rootCause:
+      "At stacked DRAM densities, cooling high-frequency I/O PHY drivers under an interposer is thermally prohibitive. Doubling bus width across dense 2.5D hybrid-bonded / micro-bump channels multiplies bandwidth linearly while keeping signaling voltage and clock frequency in the flat efficiency sweet spot.",
+    schematic: "hbm4_2048b",
+  },
+  {
+    id: "q-m7-cxl3",
+    moduleNum: 7,
+    moduleName: "Modern Memory Fabrics & Accelerator Memory",
+    topicNum: 64,
+    topicAnchor: "t64",
+    difficulty: "Fellow",
+    title: "CXL 3.x Coherent Memory Pooling & Back-Invalidation (BI-SNP) Deadlock",
+    scenario:
+      "In CXL 3.0 shared multi-host memory pooling, Host A caches pooled line X in Modified state inside Host A's private L1D/L3 while Host B requests ReadShared(X) via a CXL Switch. Why does CXL 3.x introduce mandatory Back-Invalidation (BI-SNP / BI-DATA) channels?",
+    options: [
+      "CXL 1.1 already allowed multi-host hardware coherence over CXL.mem",
+      "A CXL 3.0 pooled Type-3 memory controller must issue unsolicited Back-Invalidation snoops to Host A's Home Node to recall/downgrade Host A's cached copy before returning fresh data to Host B—requiring an isolated BI channel so BI requests never deadlock behind blocked CXL.mem responses",
+      "BI-SNP compresses 64 B PCIe TLPs into 8 B flits",
+      "BI channels bypass host IOMMU page tables completely",
+    ],
+    correctIdx: 1,
+    equation: "CXL 3.x Shared Pool SWMR: Host B Req(M2S) -> Pool Dir -> BI-SNP(Host A) -> BI-RSP(Dirty WB) -> DRS(Host B)",
+    rootCause:
+      "CXL 1.x/2.0 Type-3 memory had no Host-directed invalidation path from device back to Host caches. CXL 3.0 adds device-initiated Back-Invalidation (`BI-ID` / `BI-SNP`) on decoupled virtual credits so coherent multi-host memory pooling preserves SWMR without fabric cycles.",
+    schematic: "cxl3_bi_snp",
+  },
+  {
+    id: "q-m7-ucie",
+    moduleNum: 7,
+    moduleName: "Modern Memory Fabrics & Accelerator Memory",
+    topicNum: 65,
+    topicAnchor: "t65",
+    difficulty: "Principal",
+    title: "UCIe Advanced vs. Standard Package Shoreline Density & CHI Flit Channels",
+    scenario:
+      "A 128-core disaggregated server partitions Compute CCDs and an I/O+Memory Die across UCIe-Advanced 2.5D links carrying AMBA CHI coherence flits. Why does chiplet-based false sharing degrade IPC ~3x worse than intra-die false sharing?",
+    options: [
+      "UCIe links cannot carry Modified cache lines",
+      "Every cross-chiplet ownership ping-pong traverses UCIe PHY serialization + Home Node serialization + remote CCD snoop round-trip (~90–130 ns vs ~30 ns intra-die L3), turning contended cachelines into multi-die latency cliffs",
+      "UCIe reverses endianness on every 64 B transfer",
+      "Advanced packaging doubles L1D cacheline size to 128 B",
+    ],
+    correctIdx: 1,
+    equation: "T_pingpong_chiplet = 2·T_UCIe_D2D + T_HN_serialize + 2·T_remote_snoop ≈ 90–130 ns (~350+ cyc)",
+    rootCause:
+      "Die-to-die UCIe links achieve staggering >1 TB/s/mm bandwidth yet still pay physical-layer serdes/FDI latency (~10–20 ns per crossing). Unpadded contended locks or false-shared lines bouncing between CCDs serialize at chiplet round-trip time.",
+    schematic: "ucie_vc_flow",
+  },
+  {
+    id: "q-m7-smem",
+    moduleNum: 7,
+    moduleName: "Modern Memory Fabrics & Accelerator Memory",
+    topicNum: 66,
+    topicAnchor: "t66",
+    difficulty: "Principal",
+    title: "GPU Shared Memory (SMEM) 32-Way Bank Conflict Elimination via +1 Padding",
+    scenario:
+      "A CUDA warp of 32 threads loads column `tile[threadIdx.x][col]` from a `32 × 32` float array in 32-bank Shared Memory (SMEM, 4 B per bank). Despite zero DRAM misses, throughput drops 32×—how does declaring `float tile[32][33]` cure the stall completely?",
+    options: [
+      "33-column padding forces the GPU to cache SMEM inside HBM4",
+      "With stride 32 floats, every thread's word hashes modulo 32 to Bank `col` (32-way bank conflict serialization!); padding row width to 33 floats shifts thread `k` to Bank `(k*33 + col) mod 32 = (k + col) mod 32`, hitting 32 distinct banks in 1 cycle",
+      "SMEM automatically enables hardware SECDED ECC at 33 columns",
+      "33 columns turns SMEM into a coherent MOESI cache",
+    ],
+    correctIdx: 1,
+    equation: "Bank(tid) = (tid · Stride + col) mod 32   |   Stride=32 => Bank=col (32x stall) vs Stride=33 => 32 unique banks!",
+    rootCause:
+      "Software-managed scratchpads lack tag RAMs and hit deterministic SRAM banks in 1–2 cycles—unless thread strides align modulo N_banks (32). Adding a single 4-byte skew element per row decorrelates column indices across all 32 SRAM banks simultaneously.",
+    schematic: "smem_bank_pad",
+  },
+  {
+    id: "q-m8-spectre",
+    moduleNum: 8,
+    moduleName: "Microarchitectural Security & Reliability",
+    topicNum: 68,
+    topicAnchor: "t68",
+    difficulty: "Fellow",
+    title: "Spectre v1 ROB Squash Leaving Persistent L1D / LFB Side Effects",
+    scenario:
+      "An attacker passes out-of-bounds `x` into `if (x < array1_size) y = array2[array1[x] * 4096];` while `array1_size` misses L3. After the CPU detects the mispredicted branch and squashes the Reorder Buffer (ROB), architectural register `y` stays untouched—yet the attacker recovers `array1[x]` at 300 KB/s. Why?",
+    options: [
+      "ROB squash wipes all registers, L1D, L2, and L3 cache lines",
+      "Speculative Load #1 forwards secret `s = array1[x]` inside the ROB window so Load #2 allocates `array2[s * 4096]` into L1D/LFB; ROB squashes rollback architectural registers only—leaving the L1D cache line warm for Flush+Reload RDTSCP recovery",
+      "array1_size miss raises a page fault caught by user mode",
+      "Using 4096 B stride causes an intentional DRAM refresh",
+    ],
+    correctIdx: 1,
+    equation: "Architectural Rollback(ROB Squash) != Microarchitectural Rollback(L1D + LFB + Predictor)",
+    rootCause:
+      "Out-of-order CPUs commit/squash architectural register renaming maps, never undoing cache fills or fill-buffer allocations triggered transiently. Inserting `LFENCE` / `CSDB` or branchless index masking prevents Load #2 from dispatching speculatively.",
+    schematic: "spectre_rob_lfb",
+  },
+  {
+    id: "q-m8-cat-mte",
+    moduleNum: 8,
+    moduleName: "Microarchitectural Security & Reliability",
+    topicNum: 69,
+    topicAnchor: "t69",
+    difficulty: "Principal",
+    title: "Intel CAT / ARM MPAM Way Bitmasks Blocking Cross-VM Prime+Probe",
+    scenario:
+      "On a multi-tenant cloud server with a 64 MB 16-way L3, Tenant B discovers congruent L3 eviction sets to mount a cross-VM Prime+Probe attack against Tenant A's TLS keys (zero shared memory). Configuring Intel CAT assigns `CLOS0=0x00FF` (A) and `CLOS1=0xFF00` (B)—why does Prime+Probe immediately collapse?",
+    options: [
+      "Intel CAT encrypts Tenant A's pointers with QARMA",
+      "CAT restricts LLC refill victim selection strictly to the requester's CLOS way bitmask; Tenant B can never allocate into or evict Tenant A's Ways 0–7, dropping cross-VM set contention leakage to zero",
+      "Intel CAT disables L1D caches on all cores",
+      "CAT converts all 16-way caches into direct-mapped DRAM",
+    ],
+    correctIdx: 1,
+    equation: "Victim_Mask(Tenant B) & Owned_Ways(Tenant A) == 0xFF00 & 0x00FF == 0  =>  Zero Eviction Channel!",
+    rootCause:
+      "Prime+Probe fundamentally requires evicting a victim's lines from a shared set (or observing one's own lines evicted). Disjoint Cache Allocation Technology (CAT) bitmasks physically partition replacement candidates per Class of Service, eliminating eviction visibility at the cost of reduced peak ways per tenant.",
+    schematic: "cat_mte_isolation",
+  },
+  {
+    id: "q-m8-ras",
+    moduleNum: 8,
+    moduleName: "Microarchitectural Security & Reliability",
+    topicNum: 70,
+    topicAnchor: "t70",
+    difficulty: "Principal",
+    title: "Cache RAS Poison Bit Propagation Preventing Cluster-Wide Panic & SDC",
+    scenario:
+      "During a background L3 patrol scrub or eviction writeback, hardware detects an uncorrectable 2-bit double flip (DUE) on a dirty cacheline belonging to an idle batch container. Why does hyperscale silicon stamp `POISON=1` instead of raising an immediate Machine Check Exception (MCE) crash?",
+    options: [
+      "POISON=1 automatically reconstructs 2-bit flipped data using 1-bit parity",
+      "Immediate panic destroys availability if the corrupted line belongs to an evicted/speculative path or one isolatable task; propagating `POISON=1` defers the trap (SRAR) until a retired instruction actually consumes the corrupted byte—saving the host OS and stopping Silent Data Corruption (SDC)",
+      "POISON=1 suppresses all SECDED single-bit error repairs",
+      "Poisoned lines bypass DRAM and get written to NVMe automatically",
+    ],
+    correctIdx: 1,
+    equation: "Patrol/Evict 2b DUE -> Tag POISON=1 -> Only Retired Load Consumption raises Surgical Process SRAR Trap (0 SDC!)",
+    rootCause:
+      "Without Poison Containment, either corrupted bytes escape silently (SDC) or a transient/idle SRAM flip brings down an entire multi-tenant host. End-to-end poison bits contain corruption across MSHRs, NoC flits, and DRAM until genuine architectural consumption.",
+    schematic: "ras_poison_srar",
+  },
+  {
+    id: "q-m9-roofline",
+    moduleNum: 9,
+    moduleName: "Performance Modeling, Profiling & Compiler/OS Co-Design",
+    topicNum: 71,
+    topicAnchor: "t71",
+    difficulty: "Fellow",
+    title: "High Ridge Point Roofline Trap: Vectorizing a 0.5 FLOP/B Memory-Bound Kernel",
+    scenario:
+      "An accelerator delivers 1,000 TFLOP/s BF16 peak compute and 4 TB/s HBM3e bandwidth. An engineer spends three weeks hand-unrolling Tensor/SIMD intrinsics on an attention normalization kernel with measured DRAM Arithmetic Intensity `AI = 0.5 FLOP/B`, yet runtime improves by 0.0%. Why?",
+    options: [
+      "The HBM3e ridge point is 0.25 FLOP/B so the kernel is compute-bound",
+      "The hardware Ridge Point is `1,000 / 4 = 250 FLOP/B`; at `AI = 0.5`, the kernel sits 500× left of the ridge deep on the memory slope (`max 2.0 TFLOP/s`), so only reducing DRAM bytes (operator fusion / SRAM tiling) can raise performance",
+      "Tensor intrinsics reduce peak memory bandwidth to 40 GB/s",
+      "Arithmetic intensity increases automatically when loops are unrolled",
+    ],
+    correctIdx: 1,
+    equation: "AI_ridge = 1,000 TF/s / 4 TB/s = 250 FLOP/B  >>  AI=0.5  =>  P_max = 4 TB/s × 0.5 = 2.0 TFLOP/s (0.2% peak!)",
+    rootCause:
+      "Left of the Roofline Ridge Point (`π / β`), ALUs sit idle >99% of cycles waiting on HBM bytes. Vectorization only raises the unused compute ceiling; fusing operations into SRAM/registers or tiling to eliminate DRAM roundtrips shifts the kernel rightward into higher throughput.",
+    schematic: "roofline_ridge_shift",
+  },
+  {
+    id: "q-m9-padding",
+    moduleNum: 9,
+    moduleName: "Performance Modeling, Profiling & Compiler/OS Co-Design",
+    topicNum: 73,
+    topicAnchor: "t73",
+    difficulty: "Staff",
+    title: "Power-of-2 Stride Set-Conflict Collapse & NUMA First-Touch Placement",
+    scenario:
+      "A multi-socket kernel processes column slices of a `16 × 4096 B` matrix (`32 KB, 8-way, 64 B line L1D = 64 sets`) after Thread 0 zero-initializes the entire buffer serially. Performance collapses both at L1D and cross-socket UPI—which two co-design fixes cure both cliffs simultaneously?",
+    options: [
+      "Shrink L1D line size to 8 B and disable virtual memory",
+      "Add `+64 B` row padding (`stride = 4160 B`) so consecutive rows spread across Sets 0..15 instead of thrashing Set 0, AND parallelize first-touch initialization across sockets so physical pages land in local DDR5 controllers",
+      "Enable write-through mode in L1D and allocate 4 KB pages via Thread 0",
+      "Force all worker threads onto Socket 0 SMT siblings",
+    ],
+    correctIdx: 1,
+    equation: "Set_wrap = 64 sets × 64 B = 4096 B (Set 0 thrash!)  |  +64 B Skew -> Unique Sets + Parallel First-Touch NUMA",
+    rootCause:
+      "Power-of-2 strides matching `Ways_set_wrap = Capacity / Ways = 4096 B` collapse an 8-way cache into 1-way thrash (~768 B triggering 100% conflict misses!). Meanwhile serial `memset()` on Thread 0 pins 100% of Linux physical frames onto Socket 0's memory controller via First-Touch.",
+    schematic: "numa_stride_pad",
+  },
+];
+
+const ALL_FOUNDATION_QUESTIONS: QuizQuestion[] = [...ROUND_1_QUESTIONS, ...ROUND_2_QUESTIONS];
 
 function seededShuffle<T>(items: T[], seed: number): T[] {
   const arr = [...items];
@@ -877,17 +1087,22 @@ function permuteOptions(q: QuizQuestion, seed: number): QuizQuestion {
   };
 }
 
-export function getQuestionsForRound(round: number): QuizQuestion[] {
-  if (round <= 1) return ROUND_1_QUESTIONS;
-  if (round === 2) return ROUND_2_QUESTIONS;
+export function getQuestionsForRound(round: number, advancedUnlocked = false): QuizQuestion[] {
+  const extra = advancedUnlocked ? ADVANCED_M7_M9_QUESTIONS : [];
+  if (round <= 1) return [...ROUND_1_QUESTIONS, ...extra];
+  if (round === 2) return [...ROUND_2_QUESTIONS, ...extra];
 
-  // Round 3+: mix 3 scenarios per module (ensuring Staff, Principal, Fellow balance) + shuffle options
+  // Round 3+: mix 3 scenarios per foundation module (+ M7-M9 when unlocked) + shuffle options
   const picked: QuizQuestion[] = [];
   for (let mod = 1; mod <= 6; mod++) {
-    const modPool = ALL_QUESTIONS.filter((q) => q.moduleNum === mod);
+    const modPool = ALL_FOUNDATION_QUESTIONS.filter((q) => q.moduleNum === mod);
     const shuffledMod = seededShuffle(modPool, round * 31 + mod * 7);
     picked.push(...shuffledMod.slice(0, 3));
+  }
+  if (advancedUnlocked) {
+    picked.push(...seededShuffle(ADVANCED_M7_M9_QUESTIONS, round * 53));
   }
   const ordered = seededShuffle(picked, round * 97);
   return ordered.map((q, idx) => permuteOptions(q, round * 131 + idx * 17));
 }
+

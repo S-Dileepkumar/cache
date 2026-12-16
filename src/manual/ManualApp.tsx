@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { CheckCircle2, GraduationCap, Lock, Menu, Moon, Search, Sun, Unlock, X } from "lucide-react";
+import { BookOpen, CheckCircle2, GraduationCap, Lock, Menu, Moon, Search, Sun, Unlock, X } from "lucide-react";
 import {
   FOUNDATION_TOPIC_COUNT,
   foundationTopics,
@@ -16,6 +16,7 @@ import { Module7 } from "@/manual/module7";
 import { Module8 } from "@/manual/module8";
 import { Module9 } from "@/manual/module9";
 import { PrincipalQuiz } from "@/manual/PrincipalQuiz";
+import { CheatSheetView } from "@/manual/CheatSheetDrawer";
 import { CompletionProvider } from "@/manual/ui";
 
 const LAB_TO_TOPIC: Record<string, string> = {
@@ -23,11 +24,53 @@ const LAB_TO_TOPIC: Record<string, string> = {
   "lab-slicer": "t16",
   "lab-policy": "t25",
   "lab-mshr": "t35",
-  "lab-coherence": "t53",
+  "lab-viz-guide": "t50",
+  "lab-coherence": "t50",
+  "lab-snoop-dir": "t51",
+  "lab-false-sharing": "t52",
+  "lab-flit-atomic": "t54",
   "lab-vipt": "t59",
+  "lab-litmus": "t62",
+  "lab-security": "t69",
+  "lab-roofline": "t72",
 };
 
 const COMPLETED_STORAGE_KEY = "st-completed-topics";
+const BOOKMARKS_STORAGE_KEY = "st-bookmarks";
+const NOTES_STORAGE_KEY = "st-notes";
+
+function loadSavedBookmarks(): number[] {
+  try {
+    const raw = localStorage.getItem(BOOKMARKS_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed: unknown = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return Array.from(
+      new Set(parsed.filter((n): n is number => typeof n === "number" && Number.isInteger(n) && n >= 1 && n <= 73)),
+    ).sort((a, b) => a - b);
+  } catch {
+    return [];
+  }
+}
+
+function loadSavedNotes(): Record<number, string> {
+  try {
+    const raw = localStorage.getItem(NOTES_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return {};
+    const clean: Record<number, string> = {};
+    for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+      const n = Number(k);
+      if (Number.isInteger(n) && n >= 1 && n <= 73 && typeof v === "string" && v.length > 0) {
+        clean[n] = v;
+      }
+    }
+    return clean;
+  } catch {
+    return {};
+  }
+}
 
 function loadSavedCompleted(): number[] {
   try {
@@ -60,12 +103,14 @@ function applyTheme(theme: "dark" | "light") {
 }
 
 export function ManualApp() {
-  const [mode, setMode] = useState<"manual" | "quiz">("manual");
+  const [mode, setMode] = useState<"manual" | "quiz" | "cheatsheet">("manual");
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [active, setActive] = useState("t01");
   const [completed, setCompleted] = useState<number[]>([]);
+  const [bookmarks, setBookmarks] = useState<number[]>([]);
+  const [notes, setNotes] = useState<Record<number, string>>({});
   const mainRef = useRef<HTMLElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const itemRefs = useRef<Record<string, HTMLElement | null>>({});
@@ -83,9 +128,12 @@ export function ManualApp() {
       /* ignore */
     }
     setCompleted(loadSavedCompleted());
+    setBookmarks(loadSavedBookmarks());
+    setNotes(loadSavedNotes());
   }, []);
 
   const completedSet = useMemo(() => new Set(completed), [completed]);
+  const bookmarkSet = useMemo(() => new Set(bookmarks), [bookmarks]);
 
   const remainingFoundation = useMemo(
     () => foundationTopics.filter((t) => !completedSet.has(t.n)),
@@ -111,6 +159,8 @@ export function ManualApp() {
         (id === "m7" ||
           id === "m8" ||
           id === "m9" ||
+          id === "lab-security" ||
+          id === "lab-roofline" ||
           (/^t\d{2}$/.test(id) && Number(id.slice(1)) > FOUNDATION_TOPIC_COUNT));
 
       const effectiveId = isGatedTarget ? "unlock-gate" : id;
@@ -129,6 +179,35 @@ export function ManualApp() {
     },
     [advancedUnlocked, mode, scrollToElementId],
   );
+
+  const toggleBookmark = useCallback((n: number) => {
+    setBookmarks((prev) => {
+      const next = prev.includes(n) ? prev.filter((item) => item !== n) : [...prev, n].sort((a, b) => a - b);
+      try {
+        localStorage.setItem(BOOKMARKS_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        /* private mode */
+      }
+      return next;
+    });
+  }, []);
+
+  const saveNote = useCallback((n: number, text: string) => {
+    setNotes((prev) => {
+      const next = { ...prev };
+      if (text.trim().length === 0) {
+        delete next[n];
+      } else {
+        next[n] = text;
+      }
+      try {
+        localStorage.setItem(NOTES_STORAGE_KEY, JSON.stringify(next));
+      } catch {
+        /* private mode */
+      }
+      return next;
+    });
+  }, []);
 
   const toggleTopic = useCallback((n: number) => {
     setCompleted((prev) => {
@@ -261,19 +340,29 @@ export function ManualApp() {
   }, [query]);
 
   const completionValue = useMemo(
-    () => ({ completedSet, toggleTopic, completeAndNext, advancedUnlocked }),
-    [completedSet, toggleTopic, completeAndNext, advancedUnlocked],
+    () => ({
+      completedSet,
+      toggleTopic,
+      completeAndNext,
+      advancedUnlocked,
+      bookmarkSet,
+      toggleBookmark,
+      notes,
+      saveNote,
+      jumpToId: jump,
+    }),
+    [completedSet, toggleTopic, completeAndNext, advancedUnlocked, bookmarkSet, toggleBookmark, notes, saveNote, jump],
   );
 
   return (
     <CompletionProvider value={completionValue}>
       <div className="flex h-dvh flex-col bg-bg text-fg">
-        <div className="h-1 shrink-0 bg-surface-2" aria-hidden>
+        <div className="h-1 shrink-0 bg-surface-2 no-print" aria-hidden>
           <div ref={barRef} className="h-full w-0 bg-accent transition-[width] duration-150" />
         </div>
 
         {/* 3-Zone Top Navigation Bar */}
-        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-border px-3 py-2 md:gap-8 md:px-5">
+        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-border px-3 py-2 md:gap-8 md:px-5 no-print">
           <div className="flex min-w-0 items-center gap-2.5">
             {mode === "manual" ? (
               <button
@@ -322,7 +411,20 @@ export function ManualApp() {
           <div className="flex shrink-0 items-center gap-2">
             <button
               type="button"
-              onClick={() => setMode((m) => (m === "manual" ? "quiz" : "manual"))}
+              onClick={() => setMode((m) => (m === "cheatsheet" ? "manual" : "cheatsheet"))}
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-md px-3 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
+                mode === "cheatsheet"
+                  ? "bg-accent text-accent-fg"
+                  : "border border-border bg-surface text-fg hover:border-accent"
+              }`}
+            >
+              <BookOpen className="size-4" />
+              <span className="hidden sm:inline">{mode === "cheatsheet" ? "Back to Manual" : "Cheat Sheet & Notes"}</span>
+              <span className="sm:hidden">{mode === "cheatsheet" ? "Manual" : "Cheat Sheet"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode((m) => (m === "quiz" ? "manual" : "quiz"))}
               className={`inline-flex min-h-10 items-center gap-1.5 rounded-md px-3.5 text-xs font-medium whitespace-nowrap shrink-0 transition-colors ${
                 mode === "quiz"
                   ? "bg-accent text-accent-fg"
@@ -350,7 +452,20 @@ export function ManualApp() {
 
         {mode === "quiz" ? (
           <main className="scroll-thin min-w-0 flex-1 overflow-y-auto bg-bg">
-            <PrincipalQuiz onJumpToTopic={jump} />
+            <PrincipalQuiz onJumpToTopic={jump} advancedUnlocked={advancedUnlocked} />
+          </main>
+        ) : mode === "cheatsheet" ? (
+          <main className="scroll-thin min-w-0 flex-1 overflow-y-auto bg-bg">
+            <CheatSheetView
+              advancedUnlocked={advancedUnlocked}
+              completedSet={completedSet}
+              bookmarkSet={bookmarkSet}
+              notes={notes}
+              onToggleBookmark={toggleBookmark}
+              onSaveNote={saveNote}
+              onJumpToTopic={jump}
+              onClose={() => setMode("manual")}
+            />
           </main>
         ) : (
           <div className="relative flex min-h-0 flex-1">
@@ -441,7 +556,7 @@ export function ManualApp() {
             <main ref={mainRef} className="scroll-thin min-w-0 flex-1 overflow-y-auto">
               <div className="border-b border-border px-4 py-8 md:px-10">
                 <p className="font-mono text-xs tracking-[0.18em] text-accent uppercase">
-                  Complete Edition · 9 Modules · 73 Topics · 6 Interactive Labs · 36-Scenario Principal Quiz
+                  Complete Edition · 9 Modules · 73 Topics · 12 Interactive Labs · {advancedUnlocked ? "45-Scenario Full Quiz" : "36+9 Scenario Principal Quiz"}
                 </p>
                 <h1 className="mt-2 max-w-3xl text-3xl font-semibold tracking-tight md:text-4xl">
                   Memory, from the capacitor up
@@ -463,15 +578,32 @@ export function ManualApp() {
                     className="min-h-11 rounded-md border border-accent px-4 text-sm font-medium text-fg hover:bg-accent/15"
                     onClick={() => setMode("quiz")}
                   >
-                    Open Principal Quiz (36)
+                    Open Principal Quiz ({advancedUnlocked ? 45 : 36})
+                  </button>
+                  <button
+                    type="button"
+                    className="min-h-11 rounded-md border border-border bg-surface px-4 text-sm font-medium text-fg hover:border-accent"
+                    onClick={() => setMode("cheatsheet")}
+                  >
+                    Cheat Sheet &amp; Sequences
                   </button>
                   {[
                     ["lab-sram", "Lab 1: 6T SRAM"],
                     ["lab-slicer", "Lab 2: Tag Matcher"],
                     ["lab-policy", "Lab 3: Replacement/Write"],
                     ["lab-mshr", "Lab 4: MSHR & SB"],
-                    ["lab-coherence", "Lab 5: MOESI"],
+                    ["lab-coherence", "Lab 5a: MOESI/SWMR"],
+                    ["lab-snoop-dir", "Lab 5b: Snoop vs Dir"],
+                    ["lab-false-sharing", "Lab 5c: False Sharing"],
+                    ["lab-flit-atomic", "Lab 5d: Flits & Atomics"],
                     ["lab-vipt", "Lab 6: VIPT Aliasing"],
+                    ["lab-litmus", "Lab 7: Consistency Litmus"],
+                    ...(advancedUnlocked
+                      ? [
+                          ["lab-security", "Lab 8: Side-Channel & CAT"],
+                          ["lab-roofline", "Lab 9: Roofline & PMU"],
+                        ]
+                      : []),
                   ].map(([id, label]) => (
                     <button
                       key={id}
@@ -482,6 +614,14 @@ export function ManualApp() {
                       {label}
                     </button>
                   ))}
+                  <a
+                    href="./coherence-lab.html"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-11 items-center rounded-md border border-accent/60 bg-accent/10 px-3 font-mono text-xs text-fg hover:bg-accent/20"
+                  >
+                    Coherence HTML Lab ↗
+                  </a>
                 </div>
               </div>
               <div className="px-4 py-8 md:px-10">

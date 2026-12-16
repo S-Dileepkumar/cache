@@ -117,3 +117,21 @@ html[data-theme="dark"] {
     animation: none !important;
   }
 }
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  html,
+  body {
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+  }
+  .print-cheat-root {
+    max-width: none !important;
+    padding: 0 !important;
+  }
+}
+

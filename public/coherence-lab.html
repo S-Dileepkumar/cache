@@ -1,0 +1,844 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cache Coherence Deep Reference &amp; Interactive SVG Lab</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --surface: #121826;
+      --surface2: #1a2333;
+      --fg: #e8eef7;
+      --muted: #93a0b4;
+      --accent: #e0a15a;
+      --accent-fg: #1a1208;
+      --border: #2a3548;
+      --good: #3ddc97;
+      --bad: #ff6b6b;
+      --blue: #5cc8ff;
+      --purple: #c084fc;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    html[data-theme="light"] {
+      --bg: #f3efe6;
+      --surface: #fffdf8;
+      --surface2: #efe8dc;
+      --fg: #1a1814;
+      --muted: #5c564c;
+      --accent: #8a4e0f;
+      --accent-fg: #fff8ef;
+      --border: #ddd4c4;
+      --good: #0d7a45;
+      --bad: #b42318;
+      --blue: #0b6e99;
+      --purple: #6d28d9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: var(--sans);
+      line-height: 1.58;
+    }
+    code, pre, .mono { font-family: var(--mono); }
+    code {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 0.08rem 0.32rem;
+      font-size: 0.87em;
+    }
+    button, a.btn {
+      font: inherit;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      color: var(--fg);
+      border-radius: 6px;
+      padding: 0.45rem 0.8rem;
+      font-size: 0.82rem;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      transition: border-color 120ms, background 120ms;
+    }
+    button:hover, a.btn:hover { border-color: var(--accent); }
+    button.primary {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    button.active {
+      background: color-mix(in srgb, var(--accent) 22%, transparent);
+      border-color: var(--accent);
+      color: var(--fg);
+      font-weight: 600;
+    }
+    header.topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      padding: 0.75rem 1.25rem;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .brand { font-weight: 700; font-size: 1rem; letter-spacing: -0.01em; }
+    .kicker {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--accent);
+      margin: 0 0 0.25rem;
+    }
+    .shell {
+      display: grid;
+      grid-template-columns: 270px minmax(0, 1fr);
+      min-height: calc(100vh - 58px);
+    }
+    aside.sidebar {
+      border-right: 1px solid var(--border);
+      background: var(--surface);
+      padding: 1rem 0.75rem;
+      position: sticky;
+      top: 58px;
+      height: calc(100vh - 58px);
+      overflow-y: auto;
+    }
+    .nav-group { margin-bottom: 1.1rem; }
+    .nav-group-title {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+      text-transform: uppercase;
+      padding: 0 0.5rem 0.4rem;
+    }
+    .nav-btn {
+      width: 100%;
+      justify-content: flex-start;
+      text-align: left;
+      margin-bottom: 0.28rem;
+      background: transparent;
+      border-color: transparent;
+      color: var(--muted);
+      font-size: 0.84rem;
+    }
+    .nav-btn:hover { background: var(--surface2); color: var(--fg); }
+    .nav-btn.active {
+      background: color-mix(in srgb, var(--accent) 18%, transparent);
+      border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+      color: var(--fg);
+    }
+    main.content { padding: 1.5rem clamp(1rem, 3vw, 2.5rem) 4rem; max-width: 1040px; }
+    .part-banner {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 10px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    .page { display: none; }
+    .page.visible { display: block; }
+    .card {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: 10px;
+      padding: 1.1rem 1.25rem;
+      margin: 1.1rem 0;
+    }
+    .insight {
+      border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+      background: color-mix(in srgb, var(--accent) 10%, transparent);
+      border-radius: 8px;
+      padding: 0.85rem 1rem;
+      margin: 1rem 0;
+      font-size: 0.9rem;
+    }
+    .insight-title {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.3rem;
+      font-weight: 700;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.9rem 0;
+      font-size: 0.83rem;
+      border: 1px solid var(--border);
+    }
+    th, td {
+      padding: 0.5rem 0.65rem;
+      border-top: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+    thead th {
+      background: var(--surface2);
+      color: var(--muted);
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      border-top: none;
+    }
+    .grid-2 { display: grid; gap: 0.9rem; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); }
+    .grid-4 { display: grid; gap: 0.65rem; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); }
+    .stat {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      border-radius: 6px;
+      padding: 0.5rem 0.7rem;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+    }
+    .stat .lbl { font-size: 0.64rem; color: var(--muted); text-transform: uppercase; }
+    .controls { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.85rem; }
+    svg { width: 100%; height: auto; display: block; }
+    .pill {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      padding: 0.12rem 0.42rem;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+    .good { color: var(--good); }
+    .bad { color: var(--bad); }
+    .blue { color: var(--blue); }
+    .accent { color: var(--accent); }
+    @media (max-width: 860px) {
+      .shell { grid-template-columns: 1fr; }
+      aside.sidebar { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <div class="brand">Cache Coherence &amp; Visualization Lab — Self-Contained Edition</div>
+      <div class="mono" style="font-size:0.72rem;color:var(--muted)">Part I: Sub-Topics 1–7 Reference · Part II: Methodology &amp; 4 Interactive HTML/SVG/JS Visualizers</div>
+    </div>
+    <div style="display:flex;gap:0.5rem;flex-wrap:wrap">
+      <a class="btn" href="./index.html">← Back to Full 73-Topic Manual</a>
+      <button id="themeBtn" type="button">Light Theme</button>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       PART I: UI SHELL & NAVIGATION + COHERENCE THEORY (SUB-TOPICS 1–7)
+       ========================================================================= -->
+  <div class="shell">
+    <aside class="sidebar" aria-label="Study Navigation">
+      <div class="nav-group">
+        <div class="nav-group-title">Part I · Coherence Theory</div>
+        <button class="nav-btn active" data-page="p1">1. Coherence vs. Consistency</button>
+        <button class="nav-btn" data-page="p2">2. MSI / MESI / MOSI / MOESI</button>
+        <button class="nav-btn" data-page="p3">3. Snooping vs. Directory</button>
+        <button class="nav-btn" data-page="p4">4. Inclusion &amp; Back-Inv</button>
+        <button class="nav-btn" data-page="p5">5. False Sharing &amp; Contention</button>
+        <button class="nav-btn" data-page="p6">6. ACE / CHI / TileLink</button>
+        <button class="nav-btn" data-page="p7">7. Atomics (LL/SC &amp; Far)</button>
+      </div>
+      <div class="nav-group">
+        <div class="nav-group-title">Part II · Interactive Labs</div>
+        <button class="nav-btn" data-page="v0">Methodology Guide</button>
+        <button class="nav-btn" data-page="v1">Viz 1: SWMR &amp; States</button>
+        <button class="nav-btn" data-page="v2">Viz 2: Snoop vs. Directory</button>
+        <button class="nav-btn" data-page="v3">Viz 3: False-Sharing Timeline</button>
+        <button class="nav-btn" data-page="v4">Viz 4: Flit &amp; Atomic Tracer</button>
+      </div>
+    </aside>
+
+    <main class="content">
+      <!-- PART I SUB-TOPIC PAGES -->
+      <section id="p1" class="page visible">
+        <div class="part-banner">
+          <p class="kicker">Part I · Sub-Topic 1</p>
+          <h1 style="margin:0.2rem 0">Coherence vs. Memory Consistency</h1>
+          <p style="margin:0.4rem 0 0;color:var(--muted)">Single-location write serialization &amp; SWMR invariant versus multi-location ordering (SC, TSO, Weak).</p>
+        </div>
+        <div class="card">
+          <h3>Single-Location Coherence Axioms</h3>
+          <p><strong>SWMR (Single-Writer, Multiple-Reader) Invariant:</strong> At any logical epoch for a single 64-byte physical line <code>A</code>, either <em>exactly one core</em> owns write permission (<code>M/E</code>) with zero peer readers, OR <em>zero cores</em> hold write permission and zero or more hold read-only copies (<code>S/O</code>).</p>
+          <p><strong>Write Serialization &amp; Data-Value Invariant:</strong> Concurrent stores to <code>A</code> serialize at one Point of Coherence (bus arbiter or <code>HN-F</code>) so all cores observe writes to <code>A</code> in identical order, and every read returns the value of the latest preceding write epoch.</p>
+          <h3>Multi-Location Consistency Models</h3>
+          <table>
+            <thead><tr><th>Model</th><th>Allowed Reorderings</th><th>Hardware Root Cause</th><th>Synchronization Primitive</th></tr></thead>
+            <tbody>
+              <tr><td>Sequential Consistency (SC)</td><td>None (Global program-order interleaving)</td><td>Blocks Store Buffer bypass &amp; OoO loads</td><td>Implicit (high IPC penalty)</td></tr>
+              <tr><td>Total Store Order (TSO, x86)</td><td><code>W → R</code> (distinct addrs) + local STLF</td><td>FIFO Senior Store Buffer</td><td><code>MFENCE</code> / <code>LOCK</code></td></tr>
+              <tr><td>Weak (ARMv8 / RISC-V RVWMO)</td><td><code>R→R, R→W, W→W, W→R</code></td><td>OoO Load Queue + coalescing Store Buffer</td><td><code>LDAR</code>/<code>STLR</code>, <code>DMB</code></td></tr>
+            </tbody>
+          </table>
+          <p><strong>Worked Litmus Test (Store Buffering SB):</strong> Core 0 executes <code>ST X=1; LD r1=Y</code> while Core 1 executes <code>ST Y=1; LD r2=X</code>. Even with 100% coherent MOESI caches on <code>X</code> and <code>Y</code>, TSO allows <code>(r1=0, r2=0)</code> because each core buffers its store in its Store Buffer awaiting RFO while the younger load reads L1D! Coherence is intact; consistency relaxes <code>W → R</code>.</p>
+          <div class="insight">
+            <div class="insight-title">Principal Architect's Insight — Two Hardware Verification Domains</div>
+            Verify <strong>Coherence</strong> inside cache/NoC controllers via formal SWMR proofs on a single PA. Verify <strong>Consistency</strong> inside the core Load/Store Queue (LSQ), Load Queue snoop-replay CAM (preventing CoRR read-read inversions), and Store Buffer drain barriers!
+          </div>
+        </div>
+      </section>
+
+      <section id="p2" class="page">
+        <div class="part-banner">
+          <p class="kicker">Part I · Sub-Topic 2</p>
+          <h1 style="margin:0.2rem 0">Coherence State Protocols (MSI, MESI, MOSI, MOESI)</h1>
+          <p style="margin:0.4rem 0 0;color:var(--muted)">State encodings, RFO, silent E → M upgrades, Owned dirty sharing, intervention, and transient RTL races.</p>
+        </div>
+        <div class="card">
+          <table>
+            <thead><tr><th>State</th><th>Permissions</th><th>Dirty vs Mem?</th><th>On Local Write</th><th>On Remote Snoop Read</th><th>On Remote RFO (Write)</th></tr></thead>
+            <tbody>
+              <tr><td><strong>M</strong></td><td>Read + Write</td><td>Dirty (Owner)</td><td>Hit (0 flits)</td><td>MESI: WB→S | MOESI: Fwd → <strong>O</strong></td><td>Forward dirty data → <strong>I</strong></td></tr>
+              <tr><td><strong>O</strong></td><td>Read-only (Dirty Owner)</td><td>Dirty (Shared)</td><td><code>CleanUnique</code> → <strong>M</strong></td><td>Cache-to-cache DCT → stay <strong>O</strong></td><td>Forward dirty data → <strong>I</strong></td></tr>
+              <tr><td><strong>E</strong></td><td>Read + Silent Write</td><td>Clean (Unique)</td><td><strong>Silent E→M (0 flits!)</strong></td><td>Fwd clean → <strong>S</strong></td><td>Inv (+fwd) → <strong>I</strong></td></tr>
+              <tr><td><strong>S</strong></td><td>Read-only</td><td>Clean</td><td>RFO (<code>CleanUnique</code>) → <strong>M</strong></td><td>Stay <strong>S</strong> (Fwd if MESIF <code>F</code>)</td><td>Invalidate → <strong>I</strong></td></tr>
+              <tr><td><strong>I</strong></td><td>None</td><td>Stale</td><td>RFO (<code>ReadUnique</code>) → <strong>M</strong></td><td>Reply <code>SnpResp_I</code></td><td>Reply <code>SnpResp_I</code></td></tr>
+            </tbody>
+          </table>
+          <p><strong>Worked Race Example (<code>SM^A + SnpUnique → IM^A</code>):</strong> Core 0 and Core 1 both hold <code>S</code> and issue concurrent <code>CleanUnique</code> upgrades (entering transient <code>SM^A</code>). The Home Node serializes Core 1 first and sends <code>SnpUnique</code> to Core 0. Core 0 MUST invalidate its copy, transition <code>SM^A → IM^A</code> (keeping its write MSHR alive!), ack the snoop, and await Core 1's updated data before committing its own write.</p>
+          <div class="insight">
+            <div class="insight-title">Principal Architect's Insight — Snoop the Writeback Buffer!</div>
+            Real silicon has 30+ transient states (<code>IS^D, IM^AD, SM^A, MI^A</code>). When an evicting dirty line leaves L2 into a Writeback Buffer (<code>MI^A</code>), any racing peer snoop MUST CAM-check the Writeback Buffer as well as Tag RAM—otherwise stale DRAM data leaks to the requester!
+          </div>
+        </div>
+      </section>
+
+      <section id="p3" class="page">
+        <div class="part-banner">
+          <p class="kicker">Part I · Sub-Topic 3</p>
+          <h1 style="margin:0.2rem 0">Snooping vs. Directory-Based Coherence</h1>
+          <p style="margin:0.4rem 0 0;color:var(--muted)">Broadcast O(N²) walls vs. bit-vector, coarse-vector, and sparse snoop filters.</p>
+        </div>
+        <div class="card">
+          <p><strong>Broadcast Snooping:</strong> Every miss broadcasts to all <code>N−1</code> peers. Fast 2-hop response for 4–8 cores, but burns <code>N(N−1)</code> Tag SRAM lookups and saturates ring/bus bisection bandwidth above ~12 cores.</p>
+          <p><strong>Directory / Sparse Snoop Filter (SF):</strong> Tracks only lines resident in private L1/L2 caches inside high-associativity tag-only SRAM at each Home Node (<code>HN-F</code>). Uncached misses trigger <strong>0 peer snoops</strong>; shared lines trigger unicast snoops only to active sharers! To compress 128–256+ core masks, directories use <strong>Coarse Vectors</strong> (1 bit per 4-core cluster) or pointer+overflow lists.</p>
+          <p><strong>Critical Edge Case — SF Capacity Eviction:</strong> If the SF runs out of ways (undersized below <code>1.5×–2.5×</code> aggregate private L1+L2), allocating a new line forces a <strong>Back-Invalidation (<code>SnpUnique</code>)</strong> to evict a hot peer line so no untracked cache line can ever exist!</p>
+          <div class="insight">
+            <div class="insight-title">Principal Architect's Insight — Silent Clean Drops</div>
+            If a core silently drops a clean <code>E/S</code> line without notifying the directory, the SF keeps a stale sharer bit (harmless false-positive snoop). The Home Node must simply tolerate <code>SnpResp_I</code> and fall back cleanly to DRAM!
+          </div>
+        </div>
+      </section>
+
+      <section id="p4" class="page">
+        <div class="part-banner">
+          <p class="kicker">Part I · Sub-Topic 4</p>
+          <h1 style="margin:0.2rem 0">Cache Hierarchy Inclusion &amp; Back-Invalidation</h1>
+          <p style="margin:0.4rem 0 0;color:var(--muted)">Inclusive, Exclusive, and Non-Inclusive (NINE) L2/LLC hierarchies and snoop filtering.</p>
+        </div>
+        <div class="card">
+          <table>
+            <thead><tr><th>Policy</th><th>Rule</th><th>L3 Eviction Action</th><th>Effective Capacity</th><th>Silicon Example</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Inclusive</strong></td><td><code>L1 ∪ L2 ⊆ L3</code></td><td>Must <strong>Back-Invalidate</strong> L1/L2!</td><td>L3 capacity only (duplication waste)</td><td>Intel Skylake Client</td></tr>
+              <tr><td><strong>Exclusive</strong></td><td><code>L1/L2 ∩ L3 = ∅</code></td><td>Victim cache on L2 evict; swap on hit</td><td><code>L2 + L3</code> full sum</td><td>AMD Zen 3/4/5 (Victim L3)</td></tr>
+              <tr><td><strong>Non-Inclusive (NINE)</strong></td><td>No subset/disjoint constraint</td><td>Separate Sparse Snoop Filter tracks L2</td><td>Near <code>L2 + L3</code></td><td>Intel Xeon SP, ARM CMN-700</td></tr>
+            </tbody>
+          </table>
+          <div className="insight" class="insight">
+            <div class="insight-title">Principal Architect's Insight — Inclusive Back-Invalidation Thrash</div>
+            In an inclusive hierarchy, a cold streaming scan in L3 evicts L3 lines—forcing back-invalidations that destroy actively used hot lines inside Core L1/L2! Moving to <strong>Non-Inclusive + Sparse Snoop Filter</strong> decouples LLC capacity growth from private L2 size (2 MB+ L2/core).
+          </div>
+        </div>
+      </section>
+
+      <section id="p5" class="page">
+        <div class="part-banner">
+          <p class="kicker">Part I · Sub-Topic 5</p>
+          <h1 style="margin:0.2rem 0">False Sharing &amp; Contention</h1>
+          <p style="margin:0.4rem 0 0;color:var(--muted)">Line ping-ponging across 64 B/128 B granules, PMU profiling, and alignas(64)/alignas(128).</p>
+        </div>
+        <div class="card">
+          <p>Coherence hardware tracks ownership per <strong>64 B cache line</strong> (128 B on Apple Silicon). When Thread 0 increments <code>c[0]</code> (+0x00) and Thread 1 increments <code>c[1]</code> (+0x08) inside one cache line, every store triggers a cross-core <code>ReadUnique</code> RFO + <code>SnpUnique</code> invalidation (~45 cycles intra-die, ~350 cycles cross-chiplet)—degrading throughput 45×–350×!</p>
+          <p><strong>Profiling &amp; Fix:</strong> Watch Intel <code>MEM_LOAD_L3_HIT_RETIRED.XSNP_HITM</code> or AMD IBS remote-HITM counters. Mitigate via thread-local accumulators or <code>struct alignas(64)</code> (or <code>alignas(128)</code> / <code>std::hardware_destructive_interference_size</code> to defeat Intel L2 adjacent-line spatial prefetchers and Apple 128 B lines).</p>
+          <div class="insight">
+            <div class="insight-title">Principal Architect's Insight — Read-Write False Sharing</div>
+            Even if Core 0 only <em>reads</em> a constant flag sharing a 64 B line with a counter written by Core 1, Core 1's RFO invalidates Core 0's read-only <code>S</code> copy every iteration! Always segregate read-mostly config fields from hot atomic tail counters.
+          </div>
+        </div>
+      </section>
+
+      <section id="p6" class="page">
+        <div class="part-banner">
+          <p class="kicker">Part I · Sub-Topic 6</p>
+          <h1 style="margin:0.2rem 0">Coherence Interconnects (AMBA ACE, AMBA CHI, TileLink)</h1>
+          <p style="margin:0.4rem 0 0;color:var(--muted)">Packetized flits, RN-F/HN-F/SN-F, TileLink permissions (Trunk/Branch/Tip/None), and retry/deadlock guarantees.</p>
+        </div>
+        <div class="card">
+          <table>
+            <thead><tr><th>Protocol</th><th>Nodes &amp; Transport</th><th>Channels / VCs</th><th>Permissions / Ordering</th></tr></thead>
+            <tbody>
+              <tr><td><strong>AMBA ACE</strong></td><td>Wide AXI5 + Snoop wires (2–8 cores)</td><td><code>AR, R, AW, W, B + AC, CR, CD</code> + <code>RACK/WACK</code></td><td>SharedClean/Dirty/Unique</td></tr>
+              <tr><td><strong>AMBA CHI</strong></td><td><code>RN-F</code>, <code>HN-F</code>, <code>SN-F</code> packet mesh (16–256+ cores)</td><td><code>REQ</code>, <code>RSP</code>, <code>SNP</code>, <code>DAT</code> (DCT/DMT 3-hop)</td><td>UC/UD/SC/SD/I + <code>CompAck</code> POCQ + <code>RetryAck/PCrdGrant</code></td></tr>
+              <tr><td><strong>TileLink TL-C</strong></td><td>Open RISC-V link-level directory tree</td><td>5 ordered channels: <code>E &gt; D &gt; C &gt; B &gt; A</code></td><td><strong>N</strong> (None), <strong>B</strong> (Branch/S), <strong>T</strong> (Trunk/M-parent), <strong>TT</strong> (Tip/M-leaf)</td></tr>
+            </tbody>
+          </table>
+          <div class="insight">
+            <div class="insight-title">Principal Architect's Insight — Why CompAck &amp; Channel E Prevent Races</div>
+            Under CHI Direct Cache Transfer (DCT), owner <code>RN-F 3</code> ships data straight to requester <code>RN-F 0</code> without passing through <code>HN-F</code>. If <code>HN-F</code> released its address lock early, an arriving rival snoop would race ahead of the data! <code>CompAck</code> (CHI) and <code>GrantAck</code> on Channel <code>E</code> (TileLink) keep the serialization lock closed until receipt is confirmed.
+          </div>
+        </div>
+      </section>
+
+      <section id="p7" class="page">
+        <div class="part-banner">
+          <p class="kicker">Part I · Sub-Topic 7</p>
+          <h1 style="margin:0.2rem 0">Atomic Operations &amp; Coherence</h1>
+          <p style="margin:0.4rem 0 0;color:var(--muted)">LL/SC reservation granules vs. Near L1D Line-Lock vs. Far HN-F Atomic RMW execution.</p>
+        </div>
+        <div class="card">
+          <p><strong>1. Near Cache-Line Lock (x86 <code>LOCK CMPXCHG/XADD</code>):</strong> Acquires <code>M</code> via RFO, holds incoming snoops in an L1D queue for ~4 cycles while executing the RMW locally, then releases. Fast when uncontended (~10 cyc), but bounces heavily under 64-core contention (and split-locks across 64 B boundaries stall globally!).</p>
+          <p><strong>2. LL/SC (<code>LDAXR/STLXR</code>, RISC-V <code>LR/SC</code>):</strong> <code>LR</code> arms an Exclusive Reservation Monitor (granule = 64 B line). Any incoming <code>SnpUnique</code> or eviction clears <code>res_valid=0</code>, causing <code>SC</code> to fail cleanly (return 1) and retry. High contention risks livelock without a bounded snoop-holdoff timer.</p>
+          <p><strong>3. Far Atomics (ARMv8.1 LSE <code>LDADDAL</code>, CHI <code>AtomicLoad</code>, RISC-V AMO):</strong> Sends a compact operation flit straight to an ALU inside <code>HN-F</code> L3—executing 1 atomic every 2 cycles without bouncing the 64 B cache line across L1Ds!</p>
+          <div class="insight">
+            <div class="insight-title">Principal Architect's Insight — Hybrid Near/Far Atomics</div>
+            Modern server cores execute LSE atomics <em>near</em> inside L1D if the line is already locally owned in <code>M</code>, and ship misses or contended accesses <em>far</em> to the <code>HN-F</code> ALU—capturing 10-cycle uncontended speed AND 20×+ contended throughput!
+          </div>
+        </div>
+      </section>
+
+      <!-- PART II: VISUALIZATION METHODOLOGY & 4 INTERACTIVE VISUALIZERS -->
+      <section id="v0" class="page">
+        <div class="part-banner">
+          <p class="kicker">Part II · Visualization Methodology Guide</p>
+          <h1 style="margin:0.2rem 0">Choosing the Right Visual Representation for Coherence</h1>
+          <p style="margin:0.4rem 0 0;color:var(--muted)">Each microarchitectural question demands a tailored visual model—never dump raw logs when state, topology, time, or sequence dominates.</p>
+        </div>
+        <div class="card">
+          <table>
+            <thead><tr><th>Coherence Question</th><th>Optimal Visualization Technique</th><th>Key Visual Signals</th><th>Visualizer</th></tr></thead>
+            <tbody>
+              <tr><td>Are SWMR &amp; transitions valid across protocols?</td><td>State-Transition Graph + Multi-Core State Grid + Live Invariant Check</td><td>Per-core <code>M/O/E/S/I</code> pills, glowing transition arcs, live SWMR validator</td><td><button type="button" onclick="showPage('v1')">Open Viz 1</button></td></tr>
+              <tr><td>Why does broadcast saturate past 16 cores?</td><td>Side-by-Side Animated Node-Link Topology Comparison</td><td>Fanout lines vs. unicast snoop + DCT arc, O(N²) vs O(1) lookup counter</td><td><button type="button" onclick="showPage('v2')">Open Viz 2</button></td></tr>
+              <tr><td>How does false sharing destroy scaling?</td><td>Cycle-by-Cycle Gantt / Ownership Ping-Pong Timeline</td><td>Interleaved <code>RFO/INV</code> stall blocks vs. parallel 1-cycle <code>M</code> hits</td><td><button type="button" onclick="showPage('v3')">Open Viz 3</button></td></tr>
+              <tr><td>How do CHI flits race with LL/SC &amp; Far Atomics?</td><td>Swimlane Sequence Diagram + Monitor State Panel</td><td>Color-coded <code>REQ/SNP/DAT/RSP</code> arrows + ERG reservation break flag</td><td><button type="button" onclick="showPage('v4')">Open Viz 4</button></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VISUALIZER 1 -->
+      <section id="v1" class="page">
+        <div class="part-banner">
+          <p class="kicker">Part II · Visualizer 1</p>
+          <h1 style="margin:0.2rem 0">State-Transition &amp; SWMR Invariant Animator</h1>
+        </div>
+        <div class="card">
+          <div class="controls" style="margin-top:0;justify-content:space-between">
+            <div>
+              <span class="mono" style="font-size:0.75rem;color:var(--muted)">PROTOCOL:</span>
+              <button type="button" class="active" data-proto="MOESI" onclick="v1SetProto('MOESI', this)">MOESI</button>
+              <button type="button" data-proto="MESI" onclick="v1SetProto('MESI', this)">MESI</button>
+              <button type="button" data-proto="MSI" onclick="v1SetProto('MSI', this)">MSI</button>
+            </div>
+            <div id="v1SwmrBadge" class="pill good">SWMR INVARIANT: VALID</div>
+          </div>
+
+          <div class="grid-2" style="margin-top:0.9rem">
+            <div style="border:1px solid var(--border);background:var(--bg);border-radius:8px;padding:0.75rem">
+              <svg id="v1CoresSvg" viewBox="0 0 380 200"></svg>
+            </div>
+            <div style="border:1px solid var(--border);background:var(--bg);border-radius:8px;padding:0.75rem">
+              <div class="mono" style="font-size:0.72rem;color:var(--muted);margin-bottom:0.35rem">ACTIVE TRANSITION ARC: <span id="v1ArcLbl" class="accent">IDLE</span></div>
+              <svg id="v1GraphSvg" viewBox="0 0 340 165"></svg>
+            </div>
+          </div>
+
+          <div class="grid-4" style="margin-top:0.9rem" id="v1CoreControls"></div>
+          <p id="v1Log" class="mono" style="margin-top:0.75rem;font-size:0.8rem;color:var(--blue)"></p>
+          <div class="controls">
+            <button type="button" onclick="v1Reset()">Reset</button>
+            <button type="button" onclick="v1Step()">Step Script</button>
+            <button type="button" id="v1PlayBtn" class="primary" onclick="v1TogglePlay()">Play</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISUALIZER 2 -->
+      <section id="v2" class="page">
+        <div class="part-banner">
+          <p class="kicker">Part II · Visualizer 2</p>
+          <h1 style="margin:0.2rem 0">Snooping vs. Directory Transaction &amp; Hop Visualizer</h1>
+        </div>
+        <div class="card">
+          <div class="controls" style="margin-top:0">
+            <span class="mono" style="font-size:0.75rem;color:var(--muted)">CORES (N):</span>
+            <button type="button" onclick="v2SetCores(4, this)">4</button>
+            <button type="button" onclick="v2SetCores(16, this)">16</button>
+            <button type="button" class="active" onclick="v2SetCores(64, this)">64</button>
+            <button type="button" onclick="v2SetCores(128, this)">128</button>
+          </div>
+          <div class="grid-2" style="margin-top:0.9rem">
+            <div style="border:1px solid var(--border);background:var(--bg);border-radius:8px;padding:0.75rem">
+              <div class="mono bad" style="font-size:0.78rem;margin-bottom:0.35rem">Broadcast Snooping (O(N²) Tag Lookups)</div>
+              <svg id="v2SnoopSvg" viewBox="0 0 340 160"></svg>
+            </div>
+            <div style="border:1px solid var(--border);background:var(--bg);border-radius:8px;padding:0.75rem">
+              <div class="mono good" style="font-size:0.78rem;margin-bottom:0.35rem">Sparse Directory / HN-F Unicast (O(1))</div>
+              <svg id="v2DirSvg" viewBox="0 0 340 160"></svg>
+            </div>
+          </div>
+          <p id="v2Desc" style="margin:0.75rem 0 0;font-size:0.9rem"></p>
+          <div class="controls">
+            <button type="button" onclick="v2Reset()">Reset</button>
+            <button type="button" onclick="v2Step()">Step</button>
+            <button type="button" id="v2PlayBtn" class="primary" onclick="v2TogglePlay()">Play</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISUALIZER 3 -->
+      <section id="v3" class="page">
+        <div class="part-banner">
+          <p class="kicker">Part II · Visualizer 3</p>
+          <h1 style="margin:0.2rem 0">False-Sharing Line-Ping-Pong Timeline</h1>
+        </div>
+        <div class="card">
+          <div class="controls" style="margin-top:0">
+            <button type="button" id="v3SharedBtn" class="active" onclick="v3SetPadded(false)">Shared 64B Line (c[0] | c[1])</button>
+            <button type="button" id="v3PadBtn" onclick="v3SetPadded(true)">Padded alignas(64) / alignas(128)</button>
+          </div>
+          <div style="border:1px solid var(--border);background:var(--bg);border-radius:8px;padding:0.75rem;margin-top:0.9rem">
+            <svg id="v3Svg" viewBox="0 0 640 160"></svg>
+          </div>
+          <div class="grid-4" style="margin-top:0.8rem">
+            <div class="stat"><div class="lbl">RFO Transfers</div><div id="v3Rfo">0</div></div>
+            <div class="stat"><div class="lbl">Stall Cycles</div><div id="v3Stall">0</div></div>
+            <div class="stat"><div class="lbl">Total Cycles</div><div id="v3Tot">0</div></div>
+            <div class="stat"><div class="lbl">Mode</div><div id="v3Mode">Thrashing</div></div>
+          </div>
+          <div class="controls">
+            <button type="button" onclick="v3Reset()">Reset</button>
+            <button type="button" onclick="v3Step()">Step</button>
+            <button type="button" id="v3PlayBtn" class="primary" onclick="v3TogglePlay()">Play</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISUALIZER 4 -->
+      <section id="v4" class="page">
+        <div class="part-banner">
+          <p class="kicker">Part II · Visualizer 4</p>
+          <h1 style="margin:0.2rem 0">Coherence Interconnect Flit &amp; Atomic RMW Tracer</h1>
+        </div>
+        <div class="card">
+          <div class="controls" style="margin-top:0">
+            <button type="button" class="active" onclick="v4SetMode('llsc', this)">LL/SC Reservation Break</button>
+            <button type="button" onclick="v4SetMode('near', this)">Near L1D Line-Lock</button>
+            <button type="button" onclick="v4SetMode('far', this)">Far HN-F Atomic (LSE/AMO)</button>
+          </div>
+          <div style="border:1px solid var(--border);background:var(--bg);border-radius:8px;padding:0.75rem;margin-top:0.9rem">
+            <svg id="v4Svg" viewBox="0 0 640 190"></svg>
+          </div>
+          <div class="grid-2" style="margin-top:0.8rem">
+            <div class="stat"><div class="lbl">Active Flit / VC</div><div id="v4Flit" class="accent">-</div></div>
+            <div class="stat"><div class="lbl">Reservation Monitor / Lock</div><div id="v4Mon">-</div></div>
+          </div>
+          <p id="v4Note" style="margin:0.7rem 0 0;font-size:0.9rem"></p>
+          <div class="controls">
+            <button type="button" onclick="v4Reset()">Reset</button>
+            <button type="button" onclick="v4Step()">Step</button>
+            <button type="button" id="v4PlayBtn" class="primary" onclick="v4TogglePlay()">Play</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    /* Theme & Multi-Page Shell Navigation */
+    const themeBtn = document.getElementById("themeBtn");
+    themeBtn.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      document.documentElement.dataset.theme = next;
+      themeBtn.textContent = next === "dark" ? "Light Theme" : "Dark Theme";
+    });
+    function showPage(id) {
+      document.querySelectorAll(".page").forEach((el) => el.classList.toggle("visible", el.id === id));
+      document.querySelectorAll(".nav-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.page === id));
+    }
+    document.querySelectorAll(".nav-btn").forEach((btn) => btn.addEventListener("click", () => showPage(btn.dataset.page)));
+
+    /* VISUALIZER 1: State-Transition & SWMR Invariant Animator */
+    let v1Proto = "MOESI";
+    let v1States = ["I", "I", "I", "I"];
+    let v1Arc = "IDLE";
+    let v1StepIdx = 0;
+    let v1Timer = null;
+    const v1Script = [
+      { c: 0, op: "R" },
+      { c: 0, op: "W" },
+      { c: 1, op: "R" },
+      { c: 2, op: "W" },
+      { c: 3, op: "R" },
+    ];
+    function v1SetProto(p, btn) {
+      v1Proto = p;
+      btn.parentElement.querySelectorAll("button").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      v1Reset();
+    }
+    function v1Op(core, op) {
+      const cur = v1States[core];
+      const hasPeer = v1States.some((s, i) => i !== core && s !== "I");
+      if (op === "R") {
+        if (cur !== "I") {
+          v1Arc = cur + "→" + cur;
+          document.getElementById("v1Log").textContent = `Core ${core} Local Read Hit [${cur}] (0 bus flits).`;
+        } else {
+          v1States = v1States.map((s, i) => {
+            if (i === core) return "S";
+            if (s === "M") return v1Proto === "MOESI" ? "O" : "S";
+            if (s === "E") return "S";
+            return s;
+          });
+          if (!hasPeer && v1Proto !== "MSI") v1States[core] = "E";
+          v1Arc = "I→" + v1States[core];
+          document.getElementById("v1Log").textContent = `Core ${core} Read Miss → [${v1States[core]}] (${v1Proto}).`;
+        }
+      } else {
+        if (cur === "M") {
+          v1Arc = "M→M";
+          document.getElementById("v1Log").textContent = `Core ${core} Local Write Hit [M].`;
+        } else if (cur === "E") {
+          v1States[core] = "M";
+          v1Arc = "E→M";
+          document.getElementById("v1Log").textContent = `Core ${core} Silent E→M Upgrade (0 coherence flits!).`;
+        } else {
+          v1States = v1States.map((_, i) => (i === core ? "M" : "I"));
+          v1Arc = cur + "→M";
+          document.getElementById("v1Log").textContent = `Core ${core} Write RFO → Invalidated peers, entered [M].`;
+        }
+      }
+      v1Render();
+    }
+    function v1Reset() {
+      clearInterval(v1Timer); v1Timer = null;
+      document.getElementById("v1PlayBtn").textContent = "Play";
+      v1States = ["I", "I", "I", "I"]; v1Arc = "IDLE"; v1StepIdx = 0;
+      document.getElementById("v1Log").textContent = "All cores Invalid. Click Read/Write or Play.";
+      v1Render();
+    }
+    function v1Step() {
+      if (v1StepIdx >= v1Script.length) v1StepIdx = 0;
+      const item = v1Script[v1StepIdx++];
+      v1Op(item.c, item.op);
+    }
+    function v1TogglePlay() {
+      if (v1Timer) { clearInterval(v1Timer); v1Timer = null; document.getElementById("v1PlayBtn").textContent = "Play"; return; }
+      document.getElementById("v1PlayBtn").textContent = "Pause";
+      v1Timer = setInterval(() => {
+        if (v1StepIdx >= v1Script.length) { clearInterval(v1Timer); v1Timer = null; document.getElementById("v1PlayBtn").textContent = "Play"; return; }
+        v1Step();
+      }, 1100);
+    }
+    function v1Render() {
+      const writers = v1States.filter((s) => s === "M" || s === "E").length;
+      const readers = v1States.filter((s) => s === "S" || s === "O").length;
+      const ok = (writers === 1 && readers === 0) || writers === 0;
+      const badge = document.getElementById("v1SwmrBadge");
+      badge.textContent = ok ? `SWMR INVARIANT: VALID (W=${writers}, R=${readers})` : "SWMR VIOLATED";
+      badge.className = "pill " + (ok ? "good" : "bad");
+      document.getElementById("v1ArcLbl").textContent = v1Arc;
+
+      const colOf = { M: "var(--bad)", O: "var(--accent)", E: "var(--good)", S: "var(--blue)", I: "var(--muted)" };
+      const pos = [[20, 18], [200, 18], [20, 110], [200, 110]];
+      document.getElementById("v1CoresSvg").innerHTML = v1States.map((st, i) => `
+        <rect x="${pos[i][0]}" y="${pos[i][1]}" width="155" height="68" rx="6" fill="var(--surface2)" stroke="${colOf[st]}" stroke-width="2" />
+        <text x="${pos[i][0] + 12}" y="${pos[i][1] + 24}" fill="var(--fg)" font-size="11" font-family="monospace" font-weight="bold">Core ${i} L1D [${st}]</text>
+        <text x="${pos[i][0] + 12}" y="${pos[i][1] + 46}" fill="${colOf[st]}" font-size="10" font-family="monospace">${st === "I" ? "Invalid" : st === "M" ? "Dirty Owner" : st === "O" ? "Dirty Sharer" : st === "E" ? "Clean Unique" : "Clean Shared"}</text>
+      `).join("");
+
+      const nodes = [{ id: "I", x: 20, y: 68 }, { id: "E", x: 130, y: 18 }, { id: "S", x: 130, y: 118 }, { id: "M", x: 255, y: 18 }, { id: "O", x: 255, y: 118 }];
+      const edges = [
+        ["I→E", 64, 78, 130, 36], ["I→S", 64, 92, 130, 132], ["E→M", 174, 32, 255, 32],
+        ["S→M", 174, 128, 255, 40], ["M→O", 277, 48, 277, 118], ["I→M", 64, 74, 255, 24]
+      ];
+      document.getElementById("v1GraphSvg").innerHTML =
+        edges.map(([lbl, x1, y1, x2, y2]) => {
+          const lit = v1Arc === lbl;
+          return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${lit ? "var(--accent)" : "var(--border)"}" stroke-width="${lit ? 3 : 1.3}" />`;
+        }).join("") +
+        nodes.map((n) => {
+          const lit = v1Arc.includes(n.id);
+          return `<rect x="${n.x}" y="${n.y}" width="44" height="30" rx="5" fill="var(--surface2)" stroke="${lit ? colOf[n.id] : "var(--border)"}" stroke-width="${lit ? 2.2 : 1.2}" />
+                  <text x="${n.x + 22}" y="${n.y + 19}" text-anchor="middle" fill="${colOf[n.id]}" font-size="12" font-family="monospace" font-weight="bold">${n.id}</text>`;
+        }).join("");
+
+      document.getElementById("v1CoreControls").innerHTML = [0, 1, 2, 3].map((c) => `
+        <div class="stat">
+          <div class="lbl">Core ${c} (${v1States[c]})</div>
+          <div style="display:flex;gap:0.35rem;margin-top:0.35rem">
+            <button type="button" onclick="v1Op(${c},'R')">Read</button>
+            <button type="button" onclick="v1Op(${c},'W')">Write</button>
+          </div>
+        </div>`).join("");
+    }
+    v1Reset();
+
+    /* VISUALIZER 2: Snooping vs Directory */
+    let v2Cores = 64, v2Phase = 0, v2Timer = null;
+    const v2Phases = [
+      "Phase 0: Core 0 misses 0x4000. Bus broadcast queues vs. HN-F unicast request.",
+      "Phase 1: Broadcast hits ALL N-1 peers; Directory checks Sparse Snoop Filter (Owner=C2).",
+      "Phase 2: N-1 peer caches burn SRAM energy; Directory sends 1 unicast SnpSharedFwd to C2.",
+      "Phase 3: C2 DCT-forwards data directly to C0; Directory scales O(1) vs O(N²) bus."
+    ];
+    function v2SetCores(n, btn) {
+      v2Cores = n;
+      btn.parentElement.querySelectorAll("button").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      v2Render();
+    }
+    function v2Reset() { clearInterval(v2Timer); v2Timer = null; document.getElementById("v2PlayBtn").textContent = "Play"; v2Phase = 0; v2Render(); }
+    function v2Step() { v2Phase = (v2Phase + 1) % v2Phases.length; v2Render(); }
+    function v2TogglePlay() {
+      if (v2Timer) { clearInterval(v2Timer); v2Timer = null; document.getElementById("v2PlayBtn").textContent = "Play"; return; }
+      document.getElementById("v2PlayBtn").textContent = "Pause";
+      v2Timer = setInterval(() => { if (v2Phase >= 3) { clearInterval(v2Timer); v2Timer = null; document.getElementById("v2PlayBtn").textContent = "Play"; return; } v2Step(); }, 1200);
+    }
+    function v2Render() {
+      document.getElementById("v2Desc").textContent = v2Phases[v2Phase] + ` (N=${v2Cores} cores: Broadcast=${v2Cores - 1} lookups vs Directory=1 lookup)`;
+      document.getElementById("v2SnoopSvg").innerHTML = `
+        <rect x="14" y="20" width="84" height="32" rx="4" fill="var(--surface2)" stroke="var(--blue)" />
+        <text x="56" y="40" text-anchor="middle" fill="var(--fg)" font-size="9" font-family="monospace">Core 0 Miss</text>
+        <line x1="98" y1="36" x2="176" y2="36" stroke="${v2Phase >= 1 ? "var(--bad)" : "var(--border)"}" stroke-width="2.4" />
+        <line x1="176" y1="20" x2="176" y2="140" stroke="${v2Phase >= 1 ? "var(--bad)" : "var(--border)"}" stroke-width="2.4" />
+        ${[0, 1, 2, 3].map((r) => {
+          const y = 14 + r * 34;
+          const hit = r === 1;
+          return `<line x1="176" y1="${y + 13}" x2="210" y2="${y + 13}" stroke="${v2Phase >= 1 ? (hit && v2Phase === 3 ? "var(--good)" : "var(--bad)") : "var(--border)"}" stroke-width="1.8" />
+            <rect x="210" y="${y}" width="118" height="26" rx="4" fill="var(--surface2)" stroke="${hit && v2Phase >= 2 ? "var(--good)" : v2Phase >= 2 ? "var(--bad)" : "var(--border)"}" />
+            <text x="269" y="${y + 17}" text-anchor="middle" fill="var(--fg)" font-size="8.5" font-family="monospace">${r < 3 ? `Peer C${r + 1}: ${v2Phase >= 2 ? (hit ? "HIT" : "MISS") : "Wait"}` : `Peers C4..C${v2Cores - 1}`}</text>`;
+        }).join("")}`;
+      document.getElementById("v2DirSvg").innerHTML = `
+        <rect x="14" y="20" width="80" height="32" rx="4" fill="var(--surface2)" stroke="var(--blue)" />
+        <text x="54" y="40" text-anchor="middle" fill="var(--fg)" font-size="9" font-family="monospace">RN-F 0</text>
+        <line x1="94" y1="36" x2="136" y2="70" stroke="var(--blue)" stroke-width="2" />
+        <rect x="120" y="54" width="96" height="48" rx="5" fill="var(--surface2)" stroke="${v2Phase === 1 ? "var(--accent)" : "var(--border)"}" stroke-width="2" />
+        <text x="168" y="75" text-anchor="middle" fill="var(--accent)" font-size="9.5" font-family="monospace">HN-F Dir</text>
+        <text x="168" y="92" text-anchor="middle" fill="var(--fg)" font-size="8" font-family="monospace">${v2Phase >= 1 ? "Owner=C2" : "Lookup"}</text>
+        <line x1="216" y1="70" x2="246" y2="62" stroke="${v2Phase >= 2 ? "var(--good)" : "var(--border)"}" stroke-width="2" />
+        <rect x="246" y="44" width="84" height="34" rx="4" fill="var(--surface2)" stroke="var(--good)" />
+        <text x="288" y="64" text-anchor="middle" fill="var(--good)" font-size="8.5" font-family="monospace">${v2Phase === 3 ? "C2 DCT→C0" : "C2 Owner"}</text>
+        <rect x="246" y="102" width="84" height="34" rx="4" fill="var(--surface2)" stroke="var(--border)" />
+        <text x="288" y="122" text-anchor="middle" fill="var(--muted)" font-size="8" font-family="monospace">${v2Cores - 2} Quiet (0 Snp)</text>
+        ${v2Phase === 3 ? `<path d="M 246 52 Q 160 6 94 28" fill="none" stroke="var(--good)" stroke-width="2.4" stroke-dasharray="4 2" />` : ""}`;
+    }
+    v2Reset();
+
+    /* VISUALIZER 3: False Sharing Ping-Pong Timeline */
+    let v3Padded = false, v3StepIdx = 4, v3Timer = null;
+    function v3SetPadded(p) {
+      v3Padded = p;
+      document.getElementById("v3SharedBtn").classList.toggle("active", !p);
+      document.getElementById("v3PadBtn").classList.toggle("active", p);
+      v3Render();
+    }
+    function v3Reset() { clearInterval(v3Timer); v3Timer = null; document.getElementById("v3PlayBtn").textContent = "Play"; v3StepIdx = 0; v3Render(); }
+    function v3Step() { v3StepIdx = v3StepIdx >= 12 ? 0 : v3StepIdx + 1; v3Render(); }
+    function v3TogglePlay() {
+      if (v3Timer) { clearInterval(v3Timer); v3Timer = null; document.getElementById("v3PlayBtn").textContent = "Play"; return; }
+      document.getElementById("v3PlayBtn").textContent = "Pause";
+      v3Timer = setInterval(() => { if (v3StepIdx >= 12) { clearInterval(v3Timer); v3Timer = null; document.getElementById("v3PlayBtn").textContent = "Play"; return; } v3Step(); }, 650);
+    }
+    function v3Render() {
+      const rfo = v3Padded ? 0 : v3StepIdx;
+      const stall = v3Padded ? 0 : v3StepIdx * 44;
+      const tot = v3Padded ? v3StepIdx : v3StepIdx * 45;
+      document.getElementById("v3Rfo").textContent = `${rfo}`;
+      document.getElementById("v3Stall").textContent = `${stall} cyc`;
+      document.getElementById("v3Tot").textContent = `${tot} cyc`;
+      document.getElementById("v3Mode").textContent = v3Padded ? "45× Faster (Isolated)" : "Ping-Pong Thrash";
+      let slots = `<text x="16" y="60" fill="var(--accent)" font-size="10" font-family="monospace">Thread 0</text>
+                   <text x="16" y="102" fill="var(--blue)" font-size="10" font-family="monospace">Thread 1</text>`;
+      for (let i = 0; i < 12; i++) {
+        const x = 110 + i * 42;
+        const on = i < v3StepIdx;
+        const o0 = v3Padded || i % 2 === 0;
+        const o1 = v3Padded || i % 2 === 1;
+        slots += `<rect x="${x}" y="40" width="36" height="28" rx="3" fill="${!on ? "var(--surface2)" : o0 ? "var(--good)" : "var(--bad)"}" fill-opacity="${on ? 0.25 : 0.4}" stroke="${!on ? "var(--border)" : o0 ? "var(--good)" : "var(--bad)"}" />
+                  <text x="${x + 18}" y="58" text-anchor="middle" fill="var(--fg)" font-size="8" font-family="monospace">${!on ? "·" : v3Padded ? "M 1c" : o0 ? "RFO" : "INV"}</text>
+                  <rect x="${x}" y="82" width="36" height="28" rx="3" fill="${!on ? "var(--surface2)" : o1 ? "var(--good)" : "var(--bad)"}" fill-opacity="${on ? 0.25 : 0.4}" stroke="${!on ? "var(--border)" : o1 ? "var(--good)" : "var(--bad)"}" />
+                  <text x="${x + 18}" y="100" text-anchor="middle" fill="var(--fg)" font-size="8" font-family="monospace">${!on ? "·" : v3Padded ? "M 1c" : o1 ? "RFO" : "INV"}</text>`;
+      }
+      document.getElementById("v3Svg").innerHTML = slots;
+    }
+    v3Render();
+
+    /* VISUALIZER 4: CHI Flit & Atomic RMW Tracer */
+    const v4Data = {
+      llsc: [
+        { from: 0, to: 1, flit: "REQ: ReadShared (LR 0x4000)", mon: "ERG: res_valid=1", col: "var(--blue)", note: "Core 0 Load-Reserved acquires line 0x4000 and arms reservation monitor." },
+        { from: 2, to: 1, flit: "REQ: ReadUnique (RFO Core 1)", mon: "ERG: res_valid=1 (Pending)", col: "var(--blue)", note: "Rival Core 1 issues ReadUnique before Core 0 reaches Store-Conditional." },
+        { from: 1, to: 0, flit: "SNP: SnpUnique (Inv Core 0)", mon: "ERG: CLEARED (res_valid=0!)", col: "var(--bad)", note: "Incoming SnpUnique clears Core 0 reservation monitor immediately." },
+        { from: 0, to: 1, flit: "RSP: SnpResp_I + SC ABORT", mon: "SC returns 1 (Retry Loop)", col: "var(--accent)", note: "Core 0 Store-Conditional sees res_valid=0 and aborts cleanly." }
+      ],
+      near: [
+        { from: 0, to: 1, flit: "REQ: ReadUnique (LOCK XADD)", mon: "Acquiring M ownership", col: "var(--blue)", note: "Core 0 issues RFO to gain exclusive M state." },
+        { from: 1, to: 0, flit: "DAT: CompData_UC (State=M)", mon: "Line-Lock ARMED (Hold 4c)", col: "var(--good)", note: "Core 0 raises 4-cycle internal snoop holdoff bit without stalling mesh." },
+        { from: 2, to: 0, flit: "SNP: Rival SnpUnique (Held)", mon: "RMW +1 Committed in L1D", col: "var(--bad)", note: "Rival snoop queues 4 cycles until L1D RMW finishes." },
+        { from: 0, to: 2, flit: "DAT: SnpRespData_I (Updated)", mon: "Line-Lock Released", col: "var(--good)", note: "Holdoff releases and ships updated cacheline via DCT." }
+      ],
+      far: [
+        { from: 0, to: 1, flit: "REQ: AtomicLoadAdd (+1 -> HN-F)", mon: "Line remains in HN-F L3", col: "var(--blue)", note: "Core 0 sends compact Atomic flit instead of moving 64B line." },
+        { from: 1, to: 2, flit: "SNP: SnpMakeInvalid (If L1)", mon: "HN-F L3 ALU RMW (2 cyc)", col: "var(--bad)", note: "HN-F executes atomic RMW directly at L3 ALU." },
+        { from: 1, to: 0, flit: "DAT: CompData_I (Old Val)", mon: "HN-F Updated (+1)", col: "var(--good)", note: "Pre-update value returned to Core 0; zero L1 thrashing." },
+        { from: 2, to: 1, flit: "REQ: Core 1 AtomicLoadAdd", mon: "Pipelined 1 op / 2 cyc!", col: "var(--blue)", note: "Core 1 pipelines immediately behind Core 0 (20x+ throughput)." }
+      ]
+    };
+    let v4Mode = "llsc", v4Idx = 0, v4Timer = null;
+    function v4SetMode(m, btn) {
+      v4Mode = m;
+      btn.parentElement.querySelectorAll("button").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      v4Reset();
+    }
+    function v4Reset() { clearInterval(v4Timer); v4Timer = null; document.getElementById("v4PlayBtn").textContent = "Play"; v4Idx = 0; v4Render(); }
+    function v4Step() { const arr = v4Data[v4Mode]; v4Idx = (v4Idx + 1) % arr.length; v4Render(); }
+    function v4TogglePlay() {
+      if (v4Timer) { clearInterval(v4Timer); v4Timer = null; document.getElementById("v4PlayBtn").textContent = "Play"; return; }
+      document.getElementById("v4PlayBtn").textContent = "Pause";
+      v4Timer = setInterval(() => { if (v4Idx >= v4Data[v4Mode].length - 1) { clearInterval(v4Timer); v4Timer = null; document.getElementById("v4PlayBtn").textContent = "Play"; return; } v4Step(); }, 1200);
+    }
+    function v4Render() {
+      const steps = v4Data[v4Mode];
+      const cur = steps[v4Idx];
+      document.getElementById("v4Flit").textContent = cur.flit;
+      document.getElementById("v4Mon").textContent = cur.mon;
+      document.getElementById("v4Note").textContent = cur.note;
+      const lx = [110, 320, 530];
+      const headers = [["RN-F 0 (Core 0)", "var(--blue)"], ["HN-F (Dir + ALU)", "var(--accent)"], ["RN-F 1 (Peer)", "var(--purple)"]];
+      let svg = headers.map(([lbl, col], i) => `
+        <rect x="${lx[i] - 74}" y="10" width="148" height="26" rx="4" fill="var(--surface2)" stroke="${col}" />
+        <text x="${lx[i]}" y="27" text-anchor="middle" fill="${col}" font-size="9.5" font-family="monospace">${lbl}</text>
+        <line x1="${lx[i]}" y1="36" x2="${lx[i]}" y2="178" stroke="var(--border)" stroke-dasharray="3 3" />`).join("");
+      svg += steps.map((s, i) => {
+        const y = 58 + i * 32, x1 = lx[s.from], x2 = lx[s.to], dir = x2 > x1 ? 1 : -1;
+        return `<g opacity="${i <= v4Idx ? 1 : 0.22}">
+          <line x1="${x1}" y1="${y}" x2="${x2 - dir * 8}" y2="${y}" stroke="${s.col}" stroke-width="${i === v4Idx ? 2.6 : 1.4}" />
+          <polygon points="${x2},${y} ${x2 - dir * 9},${y - 4.5} ${x2 - dir * 9},${y + 4.5}" fill="${s.col}" />
+          <rect x="${(x1 + x2) / 2 - 96}" y="${y - 16}" width="192" height="14" rx="3" fill="var(--surface)" stroke="${i === v4Idx ? s.col : "var(--border)"}" />
+          <text x="${(x1 + x2) / 2}" y="${y - 6}" text-anchor="middle" fill="${s.col}" font-size="8" font-family="monospace">${s.flit}</text>
+        </g>`;
+      }).join("");
+      document.getElementById("v4Svg").innerHTML = svg;
+    }
+    v4Reset();
+  </script>
+</body>
+</html>

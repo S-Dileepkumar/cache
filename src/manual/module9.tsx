@@ -1,4 +1,5 @@
 import { Chapter, Checklist, DiagramFrame, Equation, Layer, Matrix } from "@/manual/ui";
+import { RooflineLab } from "@/manual/RooflineLab";
 
 export function Module9() {
   return (
@@ -16,6 +17,7 @@ export function Module9() {
       </header>
       <Topic71 />
       <Topic72 />
+      <RooflineLab />
       <Topic73 />
     </>
   );

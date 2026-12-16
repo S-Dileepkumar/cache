@@ -1,11 +1,17 @@
-import { createContext, useContext, type ReactNode } from "react";
-import { ArrowRight, CheckCircle2, Circle } from "lucide-react";
+import { createContext, useContext, useState, type ReactNode } from "react";
+import { ArrowRight, Bookmark, CheckCircle2, Circle, Cpu, GitBranch, Lock, StickyNote } from "lucide-react";
+import { FOUNDATION_TOPIC_COUNT, LAB_DIRECTORY, topicByNumber } from "@/manual/syllabus";
 
 type CompletionContextValue = {
   completedSet: Set<number>;
   toggleTopic: (n: number) => void;
   completeAndNext: (n: number) => void;
   advancedUnlocked: boolean;
+  bookmarkSet: Set<number>;
+  toggleBookmark: (n: number) => void;
+  notes: Record<number, string>;
+  saveNote: (n: number, text: string) => void;
+  jumpToId: (id: string) => void;
 };
 
 const CompletionContext = createContext<CompletionContextValue | null>(null);
@@ -35,6 +41,14 @@ export function Chapter({
 }) {
   const ctx = useContext(CompletionContext);
   const done = ctx?.completedSet.has(n) ?? false;
+  const bookmarked = ctx?.bookmarkSet.has(n) ?? false;
+  const noteText = ctx?.notes[n] ?? "";
+  const [noteOpen, setNoteOpen] = useState(false);
+
+  const topicMeta = topicByNumber(n);
+  const prereqs = topicMeta?.prereqs ?? [];
+  const leadsTo = topicMeta?.leadsTo ?? [];
+  const labInfo = topicMeta?.labId ? LAB_DIRECTORY[topicMeta.labId] : undefined;
   const canAdvance = n < 62 || (n === 62 && (ctx?.advancedUnlocked || !done)) || (n >= 63 && n < 73);
 
   return (
@@ -45,23 +59,144 @@ export function Chapter({
             Topic {String(n).padStart(2, "0")}
           </p>
           {ctx ? (
-            <button
-              type="button"
-              onClick={() => ctx.toggleTopic(n)}
-              aria-pressed={done}
-              className={`inline-flex min-h-8 items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-[0.7rem] transition-colors ${
-                done
-                  ? "border-good/50 bg-good/15 text-good"
-                  : "border-border bg-surface text-muted hover:border-accent hover:text-fg"
-              }`}
-            >
-              {done ? <CheckCircle2 className="size-3.5" /> : <Circle className="size-3.5" />}
-              <span>{done ? "Completed" : "Mark Complete"}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => ctx.toggleBookmark(n)}
+                aria-pressed={bookmarked}
+                className={`inline-flex min-h-8 items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-[0.7rem] transition-colors ${
+                  bookmarked
+                    ? "border-accent/60 bg-accent/15 text-accent"
+                    : "border-border bg-surface text-muted hover:border-accent hover:text-fg"
+                }`}
+              >
+                <Bookmark className="size-3.5" />
+                <span>{bookmarked ? "Bookmarked" : "Bookmark"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setNoteOpen((v) => !v)}
+                aria-expanded={noteOpen}
+                className={`inline-flex min-h-8 items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-[0.7rem] transition-colors ${
+                  noteText.trim().length > 0
+                    ? "border-trace-bl/60 bg-trace-bl/15 text-trace-bl"
+                    : "border-border bg-surface text-muted hover:border-accent hover:text-fg"
+                }`}
+              >
+                <StickyNote className="size-3.5" />
+                <span>{noteText.trim().length > 0 ? "Margin Note (Saved)" : "Margin Note"}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => ctx.toggleTopic(n)}
+                aria-pressed={done}
+                className={`inline-flex min-h-8 items-center gap-1.5 rounded-md border px-2.5 py-1 font-mono text-[0.7rem] transition-colors ${
+                  done
+                    ? "border-good/50 bg-good/15 text-good"
+                    : "border-border bg-surface text-muted hover:border-accent hover:text-fg"
+                }`}
+              >
+                {done ? <CheckCircle2 className="size-3.5" /> : <Circle className="size-3.5" />}
+                <span>{done ? "Completed" : "Mark Complete"}</span>
+              </button>
+            </div>
           ) : null}
         </div>
         <h2 className="mt-1 text-2xl font-semibold tracking-tight text-fg md:text-3xl">{title}</h2>
         <p className="mt-2 max-w-3xl text-sm text-muted">{kicker}</p>
+
+        {/* Inline Margin Note Drawer */}
+        {ctx && noteOpen ? (
+          <div className="mt-3 max-w-3xl rounded-lg border border-trace-bl/40 bg-surface-2 p-3">
+            <div className="flex items-center justify-between gap-2">
+              <p className="font-mono text-[0.68rem] tracking-wider text-trace-bl uppercase">
+                Architect’s Margin Note · Topic {String(n).padStart(2, "0")} (Auto-saved locally)
+              </p>
+              <button
+                type="button"
+                onClick={() => setNoteOpen(false)}
+                className="font-mono text-[0.68rem] text-muted hover:text-fg"
+              >
+                Close
+              </button>
+            </div>
+            <textarea
+              value={noteText}
+              onChange={(e) => ctx.saveNote(n, e.target.value)}
+              rows={3}
+              placeholder="Write equations to memorize, RTL assertions, or PMU observations for this topic..."
+              className="mt-2 w-full rounded border border-border bg-bg p-2 text-xs text-fg outline-none placeholder:text-muted focus:border-accent"
+            />
+          </div>
+        ) : null}
+
+        {/* Relationship Sequence Bar: Prerequisites -> Downstream -> Interactive Lab */}
+        {ctx && (prereqs.length > 0 || leadsTo.length > 0 || labInfo) ? (
+          <div className="mt-3 flex max-w-3xl flex-wrap items-center gap-2 rounded-lg border border-border bg-surface-2/60 px-3 py-2 text-[0.72rem]">
+            <span className="inline-flex items-center gap-1 font-mono text-[0.66rem] font-semibold tracking-wider text-muted uppercase">
+              <GitBranch className="size-3 text-accent" />
+              Sequence:
+            </span>
+            {prereqs.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="font-mono text-[0.66rem] text-muted">From</span>
+                {prereqs.map((pNum) => {
+                  const pTopic = topicByNumber(pNum);
+                  if (!pTopic) return null;
+                  return (
+                    <button
+                      key={`pre-${pNum}`}
+                      type="button"
+                      title={`Prerequisite: ${pTopic.title}`}
+                      onClick={() => ctx.jumpToId(pTopic.anchor)}
+                      className="rounded border border-border bg-bg px-1.5 py-0.5 font-mono text-[0.68rem] text-muted hover:border-accent hover:text-fg"
+                    >
+                      T{String(pNum).padStart(2, "0")}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+            {leadsTo.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-1">
+                <span className="font-mono text-[0.66rem] text-muted">→ Leads to</span>
+                {leadsTo.map((dNum) => {
+                  const dTopic = topicByNumber(dNum);
+                  if (!dTopic) return null;
+                  const locked = !ctx.advancedUnlocked && dNum > FOUNDATION_TOPIC_COUNT;
+                  return (
+                    <button
+                      key={`next-${dNum}`}
+                      type="button"
+                      title={locked ? "Unlock Modules 7–9 to open" : `Downstream: ${dTopic.title}`}
+                      onClick={() => ctx.jumpToId(locked ? "unlock-gate" : dTopic.anchor)}
+                      className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[0.68rem] ${
+                        locked
+                          ? "border-border/60 bg-bg text-muted/60 hover:border-accent"
+                          : "border-border bg-bg text-accent hover:border-accent"
+                      }`}
+                    >
+                      {locked ? <Lock className="size-2.5" /> : null}
+                      <span>T{String(dNum).padStart(2, "0")}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
+            {labInfo && topicMeta?.labId ? (
+              <button
+                type="button"
+                onClick={() =>
+                  ctx.jumpToId(labInfo.gated && !ctx.advancedUnlocked ? "unlock-gate" : topicMeta.labId!)
+                }
+                className="ml-auto inline-flex items-center gap-1 rounded border border-accent/50 bg-accent/10 px-2 py-0.5 font-mono text-[0.68rem] font-medium text-fg hover:bg-accent/20"
+              >
+                <Cpu className="size-3 text-accent" />
+                <span>{labInfo.title}</span>
+              </button>
+            ) : null}
+          </div>
+        ) : null}
       </header>
       <div className="prose-manual max-w-3xl text-[0.97rem] text-fg/95">{children}</div>
       {ctx ? (

@@ -1,5 +1,11 @@
 import { Callout, Chapter, Checklist, DiagramFrame, Equation, Layer, Matrix } from "@/manual/ui";
 import { CoherenceLab } from "@/manual/CoherenceLab";
+import {
+  CoherenceVizGuide,
+  FalseSharingTimelineLab,
+  InterconnectAtomicTracerLab,
+  SnoopingVsDirectoryLab,
+} from "@/manual/CoherenceVisualizers";
 import { Topic48, Topic49, Topic50, Topic51, Topic52, Topic53, Topic54 } from "@/manual/module5b";
 
 export function Module5() {
@@ -21,11 +27,15 @@ export function Module5() {
       <Topic48 />
       <Topic49 />
       <Topic50 />
+      <CoherenceVizGuide />
       <CoherenceLab />
       <Topic51 />
+      <SnoopingVsDirectoryLab />
       <Topic52 />
+      <FalseSharingTimelineLab />
       <Topic53 />
       <Topic54 />
+      <InterconnectAtomicTracerLab />
     </>
   );
 }

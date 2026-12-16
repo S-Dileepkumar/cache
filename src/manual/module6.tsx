@@ -1,4 +1,5 @@
 import { Chapter, Checklist, DiagramFrame, Equation, Layer, Matrix } from "@/manual/ui";
+import { LitmusLab } from "@/manual/LitmusLab";
 import { ViptLab } from "@/manual/ViptLab";
 
 export function Module6() {
@@ -20,6 +21,7 @@ export function Module6() {
       <Topic60 />
       <Topic61 />
       <Topic62 />
+      <LitmusLab />
     </>
   );
 }

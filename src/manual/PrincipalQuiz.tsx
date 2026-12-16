@@ -639,6 +639,143 @@ function QuizSchematic({ kind, verified }: { kind: SchematicKind; verified: bool
           <text x="472" y="71" textAnchor="middle" fill="var(--color-good)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">2MB THP: L1 128MB · L2 3.0GB!</text>
         </svg>
       );
+
+    case "hbm4_2048b":
+      return (
+        <svg viewBox="0 0 640 120" className="h-auto w-full" role="img" aria-label="HBM4 2048-bit interface energy efficiency">
+          <rect x="16" y="16" width="608" height="88" rx="6" fill="var(--color-surface)" stroke="var(--color-border)" />
+          <text x="28" y="34" fill={accent} fontSize="9.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+            {badgeText}: {verified ? "2048-bit Wide Short Interposer -> 1.64+ TB/s at ~3-4 pJ/bit!" : "Power Scaling: P ~ C * V^2 * f"}
+          </text>
+          <rect x="34" y="48" width="268" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-trace-bl)" />
+          <text x="168" y="71" textAnchor="middle" fill="var(--color-trace-bl)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">HBM3e: 1024b @ 9.6 Gbps (1.2 TB/s)</text>
+          <rect x="338" y="48" width="268" height="38" rx="4" fill="var(--color-good)" fillOpacity="0.14" stroke="var(--color-good)" />
+          <text x="472" y="71" textAnchor="middle" fill="var(--color-good)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">HBM4: 2048b @ 6.4+ Gbps (1.64+ TB/s)</text>
+        </svg>
+      );
+
+    case "cxl3_bi_snp":
+      return (
+        <svg viewBox="0 0 640 120" className="h-auto w-full" role="img" aria-label="CXL 3.x Back-Invalidation channel">
+          <rect x="16" y="16" width="608" height="88" rx="6" fill="var(--color-surface)" stroke="var(--color-border)" />
+          <text x="28" y="34" fill={accent} fontSize="9.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+            {badgeText}: {verified ? "Decoupled BI-SNP/BI-RSP Channels Maintain Multi-Host SWMR Safely" : "Host B Requests Pooled Line Modified in Host A"}
+          </text>
+          <rect x="34" y="48" width="160" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-accent)" />
+          <text x="114" y="71" textAnchor="middle" fill="var(--color-fg)" fontSize="9" fontFamily="IBM Plex Mono, monospace">Host A Cache (M)</text>
+          <path d="M 244 67 L 194 67" stroke={accent} strokeWidth="2.2" />
+          <rect x="244" y="48" width="152" height="38" rx="4" fill="var(--color-surface-2)" stroke={accent} />
+          <text x="320" y="65" textAnchor="middle" fill={accent} fontSize="9" fontFamily="IBM Plex Mono, monospace">CXL 3 Pool Dir</text>
+          <text x="320" y="79" textAnchor="middle" fill="var(--color-muted)" fontSize="8" fontFamily="IBM Plex Mono, monospace">BI-SNP -&gt; BI-DATA</text>
+          <path d="M 396 67 L 446 67" stroke="var(--color-good)" strokeWidth="2.2" />
+          <rect x="446" y="48" width="160" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-good)" />
+          <text x="526" y="71" textAnchor="middle" fill="var(--color-good)" fontSize="9" fontFamily="IBM Plex Mono, monospace">Host B Fill (Clean)</text>
+        </svg>
+      );
+
+    case "ucie_vc_flow":
+      return (
+        <svg viewBox="0 0 640 120" className="h-auto w-full" role="img" aria-label="UCIe cross-chiplet coherence round-trip">
+          <rect x="16" y="16" width="608" height="88" rx="6" fill="var(--color-surface)" stroke="var(--color-border)" />
+          <text x="28" y="34" fill={accent} fontSize="9.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+            {badgeText}: {verified ? "D2D UCIe Hops Turn Unpadded Locks into 90-130 ns Ping-Pong Cliffs" : "Cross-Chiplet Ownership Bounce"}
+          </text>
+          <rect x="34" y="48" width="150" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-trace-bl)" />
+          <text x="109" y="71" textAnchor="middle" fill="var(--color-fg)" fontSize="9" fontFamily="IBM Plex Mono, monospace">CCD 0 (L1/L2)</text>
+          <rect x="220" y="48" width="200" height="38" rx="4" fill="var(--color-bad)" fillOpacity="0.14" stroke="var(--color-bad)" />
+          <text x="320" y="71" textAnchor="middle" fill="var(--color-bad)" fontSize="9" fontFamily="IBM Plex Mono, monospace">UCIe FDI + IOD HN (~110 ns)</text>
+          <rect x="456" y="48" width="150" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-accent)" />
+          <text x="531" y="71" textAnchor="middle" fill="var(--color-fg)" fontSize="9" fontFamily="IBM Plex Mono, monospace">CCD 1 (Snoop)</text>
+        </svg>
+      );
+
+    case "smem_bank_pad":
+      return (
+        <svg viewBox="0 0 640 120" className="h-auto w-full" role="img" aria-label="GPU SMEM +1 column padding">
+          <rect x="16" y="16" width="608" height="88" rx="6" fill="var(--color-surface)" stroke="var(--color-border)" />
+          <text x="28" y="34" fill={accent} fontSize="9.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+            {badgeText}: {verified ? "float tile[32][33] Spreads 32 Threads Across 32 Distinct SMEM Banks!" : "32x32 Stride -> 32-Way Bank 0 Replay"}
+          </text>
+          <rect x="34" y="48" width="268" height="38" rx="4" fill="var(--color-bad)" fillOpacity="0.14" stroke="var(--color-bad)" />
+          <text x="168" y="71" textAnchor="middle" fill="var(--color-bad)" fontSize="9" fontFamily="IBM Plex Mono, monospace">Stride 32: All 32 Threads -&gt; Bank[col]</text>
+          <rect x="338" y="48" width="268" height="38" rx="4" fill="var(--color-good)" fillOpacity="0.14" stroke="var(--color-good)" />
+          <text x="472" y="71" textAnchor="middle" fill="var(--color-good)" fontSize="9" fontFamily="IBM Plex Mono, monospace">Stride 33 (+1 Pad): 32 Unique Banks (1 cyc)</text>
+        </svg>
+      );
+
+    case "spectre_rob_lfb":
+      return (
+        <svg viewBox="0 0 640 120" className="h-auto w-full" role="img" aria-label="Spectre v1 ROB squash vs persistent L1D">
+          <rect x="16" y="16" width="608" height="88" rx="6" fill="var(--color-surface)" stroke="var(--color-border)" />
+          <text x="28" y="34" fill={accent} fontSize="9.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+            {badgeText}: {verified ? "ROB Squash Reverts Registers Only — L1D Line Fill Remains Warm!" : "Speculative Bounds Bypass"}
+          </text>
+          <rect x="34" y="48" width="170" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-accent)" />
+          <text x="119" y="71" textAnchor="middle" fill="var(--color-fg)" fontSize="8.8" fontFamily="IBM Plex Mono, monospace">1. s = arr1[oob_x]</text>
+          <rect x="235" y="48" width="170" height="38" rx="4" fill="var(--color-bad)" fillOpacity="0.15" stroke="var(--color-bad)" />
+          <text x="320" y="71" textAnchor="middle" fill="var(--color-bad)" fontSize="8.8" fontFamily="IBM Plex Mono, monospace">2. probe[s*4K] -&gt; L1D</text>
+          <rect x="436" y="48" width="170" height="38" rx="4" fill="var(--color-surface-2)" stroke={accent} />
+          <text x="521" y="71" textAnchor="middle" fill={accent} fontSize="8.8" fontFamily="IBM Plex Mono, monospace">3. ROB Squash (L1 Stays)</text>
+        </svg>
+      );
+
+    case "cat_mte_isolation":
+      return (
+        <svg viewBox="0 0 640 120" className="h-auto w-full" role="img" aria-label="Intel CAT disjoint LLC way masks">
+          <rect x="16" y="16" width="608" height="88" rx="6" fill="var(--color-surface)" stroke="var(--color-border)" />
+          <text x="28" y="34" fill={accent} fontSize="9.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+            {badgeText}: {verified ? "0x00FF & 0xFF00 = 0 Overlap -> Zero Cross-VM Prime+Probe Eviction" : "Shared LLC Set Way Contention"}
+          </text>
+          <rect x="34" y="48" width="268" height="38" rx="4" fill="var(--color-good)" fillOpacity="0.14" stroke="var(--color-good)" />
+          <text x="168" y="71" textAnchor="middle" fill="var(--color-good)" fontSize="9" fontFamily="IBM Plex Mono, monospace">CLOS0 (Tenant A): Ways 0..7 (0x00FF)</text>
+          <rect x="338" y="48" width="268" height="38" rx="4" fill="var(--color-trace-bl)" fillOpacity="0.14" stroke="var(--color-trace-bl)" />
+          <text x="472" y="71" textAnchor="middle" fill="var(--color-trace-bl)" fontSize="9" fontFamily="IBM Plex Mono, monospace">CLOS1 (Tenant B): Ways 8..15 (0xFF00)</text>
+        </svg>
+      );
+
+    case "ras_poison_srar":
+      return (
+        <svg viewBox="0 0 640 120" className="h-auto w-full" role="img" aria-label="RAS Poison bit propagation to surgical SRAR">
+          <rect x="16" y="16" width="608" height="88" rx="6" fill="var(--color-surface)" stroke="var(--color-border)" />
+          <text x="28" y="34" fill={accent} fontSize="9.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+            {badgeText}: {verified ? "POISON=1 Isolates 2-bit DUE Until Retired Consume -> Host OS Saved!" : "2-Bit DUE Detected on Dirty L3 Line"}
+          </text>
+          <rect x="34" y="48" width="170" height="38" rx="4" fill="var(--color-bad)" fillOpacity="0.15" stroke="var(--color-bad)" />
+          <text x="119" y="71" textAnchor="middle" fill="var(--color-bad)" fontSize="8.8" fontFamily="IBM Plex Mono, monospace">2b DUE -&gt; POISON=1</text>
+          <rect x="235" y="48" width="170" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-accent)" />
+          <text x="320" y="71" textAnchor="middle" fill="var(--color-accent)" fontSize="8.8" fontFamily="IBM Plex Mono, monospace">Carry Across WB / NoC</text>
+          <rect x="436" y="48" width="170" height="38" rx="4" fill="var(--color-good)" fillOpacity="0.14" stroke="var(--color-good)" />
+          <text x="521" y="71" textAnchor="middle" fill="var(--color-good)" fontSize="8.8" fontFamily="IBM Plex Mono, monospace">SRAR on Retired Consume</text>
+        </svg>
+      );
+
+    case "roofline_ridge_shift":
+      return (
+        <svg viewBox="0 0 640 120" className="h-auto w-full" role="img" aria-label="Roofline ridge point memory vs compute bound">
+          <rect x="16" y="16" width="608" height="88" rx="6" fill="var(--color-surface)" stroke="var(--color-border)" />
+          <text x="28" y="34" fill={accent} fontSize="9.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+            {badgeText}: {verified ? "AI 0.5 &lt;&lt; Ridge 250 FLOP/B -> Only Fusion / Tiling Raises P" : "SIMD Optimizations Left of Ridge"}
+          </text>
+          <rect x="34" y="48" width="268" height="38" rx="4" fill="var(--color-bad)" fillOpacity="0.14" stroke="var(--color-bad)" />
+          <text x="168" y="71" textAnchor="middle" fill="var(--color-bad)" fontSize="9" fontFamily="IBM Plex Mono, monospace">AI=0.5 -&gt; Cap 2 TF/s (0% SIMD Gain!)</text>
+          <rect x="338" y="48" width="268" height="38" rx="4" fill="var(--color-good)" fillOpacity="0.14" stroke="var(--color-good)" />
+          <text x="472" y="71" textAnchor="middle" fill="var(--color-good)" fontSize="9" fontFamily="IBM Plex Mono, monospace">Fusion / Tiling -&gt; Shifts AI Right!</text>
+        </svg>
+      );
+
+    case "numa_stride_pad":
+      return (
+        <svg viewBox="0 0 640 120" className="h-auto w-full" role="img" aria-label="4096 B stride conflict and NUMA first touch">
+          <rect x="16" y="16" width="608" height="88" rx="6" fill="var(--color-surface)" stroke="var(--color-border)" />
+          <text x="28" y="34" fill={accent} fontSize="9.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+            {badgeText}: {verified ? "+64 B Row Skew + Parallel First-Touch Cure L1 & NUMA" : "4096 B Stride Set 0 Thrash + Socket 0 Pin"}
+          </text>
+          <rect x="34" y="48" width="268" height="38" rx="4" fill="var(--color-bad)" fillOpacity="0.14" stroke="var(--color-bad)" />
+          <text x="168" y="71" textAnchor="middle" fill="var(--color-bad)" fontSize="9" fontFamily="IBM Plex Mono, monospace">4096B Stride (Set 0) + Serial Init</text>
+          <rect x="338" y="48" width="268" height="38" rx="4" fill="var(--color-good)" fillOpacity="0.14" stroke="var(--color-good)" />
+          <text x="472" y="71" textAnchor="middle" fill="var(--color-good)" fontSize="9" fontFamily="IBM Plex Mono, monospace">4160B Stride + Worker First-Touch</text>
+        </svg>
+      );
   }
 }
 
@@ -658,7 +795,13 @@ interface PersistedQuizState {
 const STORAGE_KEY = "st-principal-quiz-v2";
 const LEVELS: Array<"All" | QuizLevel> = ["All", "Staff", "Principal", "Fellow"];
 
-export function PrincipalQuiz({ onJumpToTopic }: { onJumpToTopic: (anchor: string) => void }) {
+export function PrincipalQuiz({
+  onJumpToTopic,
+  advancedUnlocked = false,
+}: {
+  onJumpToTopic: (anchor: string) => void;
+  advancedUnlocked?: boolean;
+}) {
   const [round, setRound] = useState(1);
   const [levelFilter, setLevelFilter] = useState<"All" | QuizLevel>("All");
   const [modFilter, setModFilter] = useState<number>(0); // 0 = All
@@ -696,7 +839,10 @@ export function PrincipalQuiz({ onJumpToTopic }: { onJumpToTopic: (anchor: strin
     }
   };
 
-  const roundQuestions = useMemo(() => getQuestionsForRound(round), [round]);
+  const roundQuestions = useMemo(
+    () => getQuestionsForRound(round, advancedUnlocked),
+    [round, advancedUnlocked],
+  );
 
   const filtered = useMemo(
     () =>
@@ -724,12 +870,16 @@ export function PrincipalQuiz({ onJumpToTopic }: { onJumpToTopic: (anchor: strin
       4: { total: 0, answered: 0, correct: 0 },
       5: { total: 0, answered: 0, correct: 0 },
       6: { total: 0, answered: 0, correct: 0 },
+      7: { total: 0, answered: 0, correct: 0 },
+      8: { total: 0, answered: 0, correct: 0 },
+      9: { total: 0, answered: 0, correct: 0 },
     };
     const perLevel: Record<QuizLevel, { total: number; answered: number; correct: number }> = {
       Staff: { total: 0, answered: 0, correct: 0 },
       Principal: { total: 0, answered: 0, correct: 0 },
       Fellow: { total: 0, answered: 0, correct: 0 },
     };
+    const missedQuestions: typeof roundQuestions = [];
 
     for (const q of roundQuestions) {
       perMod[q.moduleNum].total += 1;
@@ -743,6 +893,8 @@ export function PrincipalQuiz({ onJumpToTopic }: { onJumpToTopic: (anchor: strin
           totalCorrect += 1;
           perMod[q.moduleNum].correct += 1;
           perLevel[q.difficulty].correct += 1;
+        } else {
+          missedQuestions.push(q);
         }
       }
     }
@@ -756,6 +908,7 @@ export function PrincipalQuiz({ onJumpToTopic }: { onJumpToTopic: (anchor: strin
       totalCorrect,
       perMod,
       perLevel,
+      missedQuestions,
       filteredAnswered,
       filteredCorrect,
       allFilteredDone,
@@ -813,7 +966,7 @@ export function PrincipalQuiz({ onJumpToTopic }: { onJumpToTopic: (anchor: strin
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
         <div>
           <p className="font-mono text-xs tracking-[0.16em] text-accent uppercase">
-            Scenario Set #{round} · {roundQuestions.length} Silicon Scenarios · Modules 1–6
+            Scenario Set #{round} · {roundQuestions.length} Silicon Scenarios · {advancedUnlocked ? "Modules 1–9 (Full Unlocked)" : "Modules 1–6 (Complete 62 Topics for M7–M9)"}
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-fg md:text-3xl">
             Multi-Level Architectural Quiz &amp; Schematic Verification
@@ -915,7 +1068,8 @@ export function PrincipalQuiz({ onJumpToTopic }: { onJumpToTopic: (anchor: strin
         >
           All Modules ({roundQuestions.filter((q) => levelFilter === "All" || q.difficulty === levelFilter).length})
         </button>
-        {[1, 2, 3, 4, 5, 6].map((m) => {
+        {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((m) => {
+          const lockedMod = m >= 7 && !advancedUnlocked;
           const matching = roundQuestions.filter(
             (q) => q.moduleNum === m && (levelFilter === "All" || q.difficulty === levelFilter),
           );
@@ -924,7 +1078,8 @@ export function PrincipalQuiz({ onJumpToTopic }: { onJumpToTopic: (anchor: strin
             <button
               key={m}
               type="button"
-              disabled={matching.length === 0}
+              disabled={lockedMod || matching.length === 0}
+              title={lockedMod ? "Complete all 62 foundation topics to unlock Modules 7–9 quiz scenarios" : `Filter Module ${m}`}
               onClick={() => {
                 setModFilter(m);
                 setQIndex(0);
@@ -933,7 +1088,7 @@ export function PrincipalQuiz({ onJumpToTopic }: { onJumpToTopic: (anchor: strin
                 modFilter === m ? "bg-accent text-accent-fg font-semibold" : "text-muted hover:text-fg"
               }`}
             >
-              M{m} ({corr}/{matching.length})
+              M{m} {lockedMod ? "(Lock)" : `(${corr}/${matching.length})`}
             </button>
           );
         })}
@@ -1136,6 +1291,63 @@ export function PrincipalQuiz({ onJumpToTopic }: { onJumpToTopic: (anchor: strin
           </div>
         </div>
       </article>
+
+      {/* Weak-Topic & Module Diagnostic Breakdown */}
+      {stats.totalAnswered > 0 ? (
+        <div className="mt-5 rounded-lg border border-border bg-surface p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-mono text-[0.7rem] tracking-[0.14em] text-accent uppercase">
+              Weak-Topic &amp; Module Diagnostic Report
+            </p>
+            <span className="font-mono text-xs text-muted tabular-nums">
+              {stats.totalCorrect}/{stats.totalAnswered} verified ({Math.round((stats.totalCorrect / stats.totalAnswered) * 100)}%)
+            </span>
+          </div>
+
+          <div className="mt-3 grid gap-2 sm:grid-cols-3 md:grid-cols-5">
+            {(advancedUnlocked ? [1, 2, 3, 4, 5, 6, 7, 8, 9] : [1, 2, 3, 4, 5, 6]).map((m) => {
+              const rec = stats.perMod[m];
+              if (!rec || rec.answered === 0) return null;
+              const pct = Math.round((rec.correct / rec.answered) * 100);
+              const tone = pct === 100 ? "border-good/50 text-good" : pct >= 50 ? "border-accent/50 text-accent" : "border-bad/50 text-bad";
+              return (
+                <div key={m} className={`rounded border bg-bg px-2.5 py-2 font-mono text-xs ${tone}`}>
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold">M{m}</span>
+                    <span className="tabular-nums">{rec.correct}/{rec.answered} ({pct}%)</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {stats.missedQuestions.length > 0 ? (
+            <div className="mt-3 border-t border-border pt-3">
+              <p className="font-mono text-[0.68rem] tracking-wider text-bad uppercase">
+                Missed Scenarios — Recommended Chapter Remediation ({stats.missedQuestions.length})
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {stats.missedQuestions.map((mq) => (
+                  <button
+                    key={mq.id}
+                    type="button"
+                    onClick={() => onJumpToTopic(mq.topicAnchor)}
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded border border-bad/40 bg-bad/10 px-2.5 py-1 text-left font-mono text-xs text-fg hover:border-accent"
+                  >
+                    <span className="font-semibold text-bad">Topic {String(mq.topicNum).padStart(2, "0")}</span>
+                    <span className="max-w-[16rem] truncate font-sans text-muted">{mq.title}</span>
+                    <ArrowRight className="size-3 text-accent" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <p className="mt-2.5 text-xs text-good">
+              Zero missed scenarios in this round — every attempted invariant verified cleanly.
+            </p>
+          )}
+        </div>
+      ) : null}
 
       {/* Past Completed Rounds Ledger */}
       {history.length > 0 ? (
