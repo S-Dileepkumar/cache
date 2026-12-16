@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:8080/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "Silicon Trenches — Cache & Memory TRM",
+      "hasCanvas": false,
+      "bodyTextLen": 100599,
+      "bodyTextHash": "daaf1a715e7c4b195a53417129a690d05d1e59d2a7c73383138715e1af8f9d07",
+      "bodyTextPrefix": "TECHNICAL REFERENCE · REV A0 Silicon Trenches — Cache & Memory L",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "Silicon Trenches — Cache & Memory TRM",
+      "hasCanvas": false,
+      "bodyTextLen": 98465,
+      "bodyTextHash": "4eb4476fc92e1cc152d658e27ae0d245e5d6db78c0fc9da503dfedd4d85cfb80",
+      "bodyTextPrefix": "TECHNICAL REFERENCE · REV A0 Silicon Trenches — Cache & Memory B",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-preview.json"
+}
