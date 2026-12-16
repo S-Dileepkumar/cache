@@ -9,6 +9,8 @@
   "scripts": {
     "dev": "node scripts/with-app-env.mjs vite dev --host 0.0.0.0 --port 3000",
     "build": "node scripts/with-app-env.mjs vite build && npm run db:migrate",
+    "build:gh-pages": "vite build --config vite.pages.config.ts",
+    "preview:gh-pages": "vite preview --config vite.pages.config.ts --host 0.0.0.0 --port 4173",
     "db:migrate": "node scripts/migrate.mjs",
     "build:dev": "node scripts/with-app-env.mjs vite build --mode development",
     "preview": "node scripts/with-app-env.mjs vite preview",

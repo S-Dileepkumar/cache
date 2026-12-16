@@ -1,440 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRight, CheckCircle2, RotateCcw, ShieldAlert, XCircle } from "lucide-react";
-
-type SchematicKind =
-  | "sram_read_upset"
-  | "ddr_row_miss"
-  | "blocking_vs_tile"
-  | "phased_vs_parallel"
-  | "tag_overhead"
-  | "way_halting"
-  | "srrip_scan"
-  | "amat_mlp"
-  | "wt_coalesce_hazard"
-  | "lsq_4k_alias"
-  | "bank_conflict"
-  | "secded_mbu"
-  | "nuca_slice_hash"
-  | "nine_back_inv"
-  | "false_sharing_mesh"
-  | "vipt_color_alias"
-  | "tso_sb_litmus"
-  | "pcid_tlb_shootdown";
-
-interface QuizQuestion {
-  id: string;
-  moduleNum: 1 | 2 | 3 | 4 | 5 | 6;
-  moduleName: string;
-  topicNum: number;
-  topicAnchor: string;
-  difficulty: "Staff" | "Principal" | "Fellow";
-  title: string;
-  scenario: string;
-  options: [string, string, string, string];
-  correctIdx: number;
-  equation: string;
-  rootCause: string;
-  schematic: SchematicKind;
-}
-
-const QUESTIONS: QuizQuestion[] = [
-  {
-    id: "q-m1-sram",
-    moduleNum: 1,
-    moduleName: "Memory Fundamentals",
-    topicNum: 3,
-    topicAnchor: "t03",
-    difficulty: "Principal",
-    title: "6T SRAM Read-Upset Under High-VT Corner",
-    scenario:
-      "At the slow-NMOS / fast-PMOS (SNFP) corner at 0.55 V Vmin, a 6T SRAM cell storing Q=0 flips to Q=1 during a Read-0 cycle as soon as WL asserts. Which transistor sizing failure explains this read disturb?",
-    options: [
-      "Pull-up PMOS (PU) is stronger than Access NMOS (AX), preventing BL discharge",
-      "Cell Ratio (W_PD / W_AX) is too low (< 1.2), lifting internal node Q above the inverter trip point V_M",
-      "Bitline precharge PMOS stayed ON during WL assertion, clamping BLB to VDD",
-      "Write-enable driver over-drove BLB below GND via capacitive coupling",
-    ],
-    correctIdx: 1,
-    equation: "CR = (W_PD / L_PD) / (W_AX / L_AX) >= 1.5  =>  V_Q(read) = VDD * R_PD / (R_PD + R_AX) < V_M",
-    rootCause:
-      "During Read-0, BL is precharged at VDD while Q=0. Pull-down NMOS (PD) and Access NMOS (AX) form a resistive voltage divider. If CR is too small, current from BL raises Q above the opposite inverter's switching threshold V_M, destructively flipping the bistable latch.",
-    schematic: "sram_read_upset",
-  },
-  {
-    id: "q-m1-ddr",
-    moduleNum: 1,
-    moduleName: "Memory Fundamentals",
-    topicNum: 5,
-    topicAnchor: "t05",
-    difficulty: "Staff",
-    title: "DDR5 Row-Buffer Thrashing Latency Cliff",
-    scenario:
-      "A single thread streams 64-byte strides across 32 threads hitting different 4 KB pages in the same DDR5 bank group (tRP=14 ns, tRCD=14 ns, tCAS=14 ns, same-row hit=14 ns). Why does effective bank latency jump from 14 ns to 42 ns?",
-    options: [
-      "Every access pays tCAS only because open-page policy stays active",
-      "Each conflicting row forces PRE (tRP) + ACT (tRCD) + RD (tCAS) = 42 ns serialized command sequence",
-      "tREFI refresh consumes 66% of total DRAM bank cycles",
-      "DRAM DLL relocks on every column address change",
-    ],
-    correctIdx: 1,
-    equation: "t_row_miss = tRP (14 ns) + tRCD (14 ns) + tCAS (14 ns) = 42 ns  (3x row-hit penalty)",
-    rootCause:
-      "An open row buffer holds one row per bank. When requests to different rows land in the same bank, the memory controller must Precharge the bitlines (tRP), Activate the new row into sense amps (tRCD), and issue Column Read (tCAS)—tripling per-access latency.",
-    schematic: "ddr_row_miss",
-  },
-  {
-    id: "q-m1-tile",
-    moduleNum: 1,
-    moduleName: "Memory Fundamentals",
-    topicNum: 6,
-    topicAnchor: "t06",
-    difficulty: "Staff",
-    title: "GEMM Cache-Blocked Tile Sizing",
-    scenario:
-      "You are sizing a square double-precision matrix tile (B x B doubles, 8 B each) for C += A * B inside a 32 KB 8-way L1D cache where three active tiles (A_tile, B_tile, C_tile) must remain simultaneously hot without capacity thrash. What is the safe upper bound on B?",
-    options: [
-      "B = 64 (each matrix tile = 32 KB)",
-      "B = 36 (3 * 36^2 * 8 B = 31.1 KB, safe against L1D conflict margin)",
-      "B = 32 (3 * 32^2 * 8 B = 24.0 KB, leaving ~25% headroom for stack and associativity skew)",
-      "B = 128 (hardware prefetcher hides capacity misses)",
-    ],
-    correctIdx: 2,
-    equation: "3 * B^2 * 8 B <= 0.75 * 32 KB = 24,576 B  =>  B <= sqrt(1024) = 32",
-    rootCause:
-      "Holding all three working blocks in a 32 KB L1D requires 3*B^2*8 <= 32 KB. B=36 uses 31.1 KB (95% fill), triggering self-interference/OS-page conflict misses; B=32 (24 KB, 75% occupancy) gives deterministic residency inside an 8-way L1D.",
-    schematic: "blocking_vs_tile",
-  },
-  {
-    id: "q-m2-phased",
-    moduleNum: 2,
-    moduleName: "Cache Fundamentals",
-    topicNum: 10,
-    topicAnchor: "t10",
-    difficulty: "Principal",
-    title: "Phased L2/L3 Lookup vs. Parallel L1D Energy Budget",
-    scenario:
-      "A 2 MB 16-way L2 cache burns 1.8 W excess dynamic power when firing all 16 data-array sub-banks in parallel with Tag RAM. How does switching L2 to a phased lookup change energy and cycle timing?",
-    options: [
-      "Data-array dynamic read energy drops ~16x (only 1 hit way activates), at the cost of +1–2 cycles hit latency",
-      "Tag-array energy drops 16x while hit latency decreases by 1 cycle",
-      "Way-select MUX is eliminated completely",
-      "Miss bandwidth to L3 doubles automatically",
-    ],
-    correctIdx: 0,
-    equation: "E_parallel = 16 * E_data_way + 16 * E_tag  vs.  E_phased = 1 * E_data_way + 16 * E_tag (-93% Data Energy)",
-    rootCause:
-      "L1D reads Tag and all Data ways in parallel to hit 4-cycle load-to-use latency. At L2/L3, latency tolerance is higher (+1–2 cyc acceptable), so Tag RAM + XOR comparators resolve the one-hot hit vector first and pulse WL/SAE on ONLY the winning Data way.",
-    schematic: "phased_vs_parallel",
-  },
-  {
-    id: "q-m2-overhead",
-    moduleNum: 2,
-    moduleName: "Cache Fundamentals",
-    topicNum: 13,
-    topicAnchor: "t13",
-    difficulty: "Principal",
-    title: "Exact Physical SRAM Overhead of 32 KB 8-Way L1D",
-    scenario:
-      "Calculate the per-way metadata overhead for a 32 KB, 8-way, 64 B-line cache on a 40-bit PA machine with Valid (1b), Dirty (1b), MESI state (2b), and SECDED ECC (8b per 64-bit QWord + 1b tag parity). How many total tag+meta bits accompany each 512-bit data line?",
-    options: [
-      "28 bits total per line (just the PA tag)",
-      "97 bits total per line (28b Tag + 1b TagParity + 4b State + 64b DataECC across 8 QWords)",
-      "48 bits total per line (Tag + MESI)",
-      "128 bits total per line",
-    ],
-    correctIdx: 1,
-    equation: "Index=log2(32KB/(64*8))=6b, Off=6b => Tag=40-12=28b; Meta=28+1(par)+1(V)+1(D)+2(MESI)+8*8(ECC)=97b (~18.9% overhead)",
-    rootCause:
-      "Architects frequently overlook per-64b-word SECDED ECC (8 check bits x 8 QWords = 64b) plus tag parity and coherence bits. Together with the 28-bit physical tag, metadata adds ~97 bits per 512-bit payload (~18.9% extra SRAM cells).",
-    schematic: "tag_overhead",
-  },
-  {
-    id: "q-m2-wayhalt",
-    moduleNum: 2,
-    moduleName: "Cache Fundamentals",
-    topicNum: 17,
-    topicAnchor: "t17",
-    difficulty: "Fellow",
-    title: "Way-Halting SRAM Power Optimization",
-    scenario:
-      "An ultra-low-power 8-way L1D cannot afford a full extra cycle for phased lookup, yet wants to cut full tag-comparator and data-array switching power by >80%. How does a Way-Halting cache achieve zero extra hit cycles?",
-    options: [
-      "It drops associativity to 1-way during low-power modes",
-      "A tiny 4-bit CAM pre-tag slice checks low tag bits in parallel with Row Decoder WL setup, halting mismatched ways BEFORE main sense amps fire",
-      "It turns off Valid bits on odd ways",
-      "It forwards all loads through the Store Buffer",
-    ],
-    correctIdx: 1,
-    equation: "P_match_false = (1/2)^4 = 6.25%  =>  ~93.75% of wrong ways halted before main Tag/Data SA fires",
-    rootCause:
-      "A 4-bit pre-tag CAM per way matches Tag[3:0] during the Row Decoder phase. Roughly 15/16 of non-matching ways are immediately gated off (halted) before the 24-bit upper Tag Sense Amps and Data Sense Amps consume dynamic bitline discharge energy.",
-    schematic: "way_halting",
-  },
-  {
-    id: "q-m3-srrip",
-    moduleNum: 3,
-    moduleName: "Cache Operations & Policies",
-    topicNum: 23,
-    topicAnchor: "t23",
-    difficulty: "Principal",
-    title: "Streaming Scan Resistance: True LRU vs. SRRIP",
-    scenario:
-      "A 4-way LLC holds a 3-way working set that is reused every 500 cycles, while a video decoder streams a 16 MB sequential buffer through the same sets. Why does True LRU drop to 0% hit rate while 2-bit SRRIP preserves the hot working set?",
-    options: [
-      "LRU uses fewer state bits per set than SRRIP",
-      "LRU inserts new streaming lines at MRU (position 0), flushing hot lines down to LRU; SRRIP inserts with RRPV=2 (long-ish), evicting un-reused scan lines before RRPV=0 hot lines",
-      "SRRIP bypasses all writes automatically",
-      "LRU cannot evict dirty lines without a writeback buffer",
-    ],
-    correctIdx: 1,
-    equation: "SRRIP insert RRPV = 2^(M)-2 = 2; Hit promotes RRPV -> 0; Victim sweep evicts RRPV=3 first",
-    rootCause:
-      "Under True LRU, any un-reused sequential scan marches across all 4 ways and evicts genuinely hot data. SRRIP inserts incoming misses with RRPV=2 (near-distant) and only promotes lines to RRPV=0 on a second hit, causing streaming lines to self-evict while hot lines survive.",
-    schematic: "srrip_scan",
-  },
-  {
-    id: "q-m3-amat",
-    moduleNum: 3,
-    moduleName: "Cache Operations & Policies",
-    topicNum: 28,
-    topicAnchor: "t28",
-    difficulty: "Principal",
-    title: "Recursive AMAT vs. OoO Memory-Level Parallelism",
-    scenario:
-      "A core has L1 hit=4 cyc (5% local miss), L2 hit=14 cyc (20% local miss), DRAM=200 cyc. On a dependent pointer chase (MLP=1), AMAT = 4 + 0.05*(14 + 0.20*200) = 6.7 cyc. On a vector loop achieving MLP=4 parallel misses, what happens to effective stall per miss?",
-    options: [
-      "DRAM latency shrinks from 200 cyc to 50 cyc physically",
-      "4 independent 200-cyc DRAM misses overlap in flight across MSHRs, dividing the exposed miss penalty by MLP (~4x) to ~50 cyc/miss",
-      "L1 hit latency drops from 4 cycles to 1 cycle",
-      "Write-back traffic to DRAM drops by 75%",
-    ],
-    correctIdx: 1,
-    equation: "AMAT_OoO ~ T_L1 + (MR_L1 / MLP) * (T_L2 + MR_L2 * T_DRAM) = 4 + (0.05/4)*(54) = 4.68 cyc",
-    rootCause:
-      "Classical AMAT assumes sequential blocking misses (MLP=1). Out-of-order cores with non-blocking MSHRs overlap independent L2/DRAM latencies in parallel, amortizing the global miss penalty across concurrent outstanding requests.",
-    schematic: "amat_mlp",
-  },
-  {
-    id: "q-m3-write",
-    moduleNum: 3,
-    moduleName: "Cache Operations & Policies",
-    topicNum: 24,
-    topicAnchor: "t24",
-    difficulty: "Staff",
-    title: "Write-Through Bus Saturation Without Coalescing",
-    scenario:
-      "A 16-core SoC uses a Write-Through L1D without a Write-Coalescing Buffer. Each core executes a tight byte-store loop updating a local histogram bucket at 1 store/cycle (4 GHz). What happens to the L2/NoC write port?",
-    options: [
-      "Stores coalesce automatically inside L1D Data RAM",
-      "16 cores x 4B/cyc = 64 B/cyc (256 GB/s) of unmerged fine-grain writes saturate L2 request queues and stall every core's Store Buffer",
-      "Dirty bits in L1D accumulate until eviction",
-      "L1D hit latency doubles to 8 cycles",
-    ],
-    correctIdx: 1,
-    equation: "BW_WT = N_cores * f_clk * StoreRate = 16 * 4 GHz * 4 B = 256 GB/s raw write-through traffic",
-    rootCause:
-      "Write-Through forwards every scalar store downstream immediately. Without a Write-Back dirty bit or Write-Combining Buffer to absorb repeated overwrites on hot cache lines, the downstream L2 interface chokes on redundant store traffic.",
-    schematic: "wt_coalesce_hazard",
-  },
-  {
-    id: "q-m4-4kalias",
-    moduleNum: 4,
-    moduleName: "Cache Microarchitecture",
-    topicNum: 34,
-    topicAnchor: "t34",
-    difficulty: "Fellow",
-    title: "False 4 KB Partial-Address Aliasing Replay Storm",
-    scenario:
-      "A tight loop writes to array A[i] (0x7000_1080) and immediately loads array B[i] (0x7000_9080 — 32 KB apart, identical PA[11:0] = 0x080). Performance collapses by 3.5x on a speculative OoO core even though A and B never overlap. Why?",
-    options: [
-      "The 32 KB distance exceeds the L1D capacity",
-      "The Load-Store Queue disambiguator initially compares only bits [11:0] before TLB resolves, misidentifying a false store-to-load dependency and triggering Store-Queue replay flushes",
-      "VIPT cache aliasing invalidates both lines in L1D",
-      "SECDED ECC flags a bit-flip on bit 15",
-    ],
-    correctIdx: 1,
-    equation: "Addr_Store[11:0] == Addr_Load[11:0] (0x080 == 0x080)  =>  False 4K-Alias Pipeline Replay (~15 cyc penalty)",
-    rootCause:
-      "Because full 40-bit PAs are unavailable at early AGU cycle, fast LSQ comparators hash on VA[11:0] (4 KB offset). Stores and loads separated by exact 4 KB multiples collide on [11:0], stalling the load or flushing speculative execution until the predictor learns to suppress false disambiguation.",
-    schematic: "lsq_4k_alias",
-  },
-  {
-    id: "q-m4-bank",
-    moduleNum: 4,
-    moduleName: "Cache Microarchitecture",
-    topicNum: 36,
-    topicAnchor: "t36",
-    difficulty: "Principal",
-    title: "Dual-Load L1D Bank Conflict Under SIMD Gather",
-    scenario:
-      "A core supports 2 loads/cycle via 8 interleaved 1R1W SRAM banks indexed by PA[5:3] (8 bytes/bank). An AVX-512 gather issues two loads to 0x1008 and 0x1048 in the same cycle. Why does Load #2 replay?",
-    options: [
-      "0x1008 and 0x1048 map to different cache sets",
-      "Both addresses have PA[5:3] = 0b001 (Bank 1), colliding on Bank 1's single read port while Banks 0,2..7 sit idle",
-      "Store Buffer blocks dual loads on odd addresses",
-      "MSHR #0 coalesced both loads",
-    ],
-    correctIdx: 1,
-    equation: "Bank(0x1008) = (0x1008 >> 3) & 7 = 1;  Bank(0x1048) = (0x1048 >> 3) & 7 = 1  => Structural Bank Conflict",
-    rootCause:
-      "Interleaved 1R1W banks give pseudo-multiport bandwidth ONLY when concurrent loads hit distinct banks. Stride-64B (line-aligned) gathers land on identical PA[5:3] bank bits, forcing arbitration and a 1-cycle replay for the losing load.",
-    schematic: "bank_conflict",
-  },
-  {
-    id: "q-m4-ecc",
-    moduleNum: 4,
-    moduleName: "Cache Microarchitecture",
-    topicNum: 40,
-    topicAnchor: "t40",
-    difficulty: "Principal",
-    title: "Alpha-Particle Multi-Bit Upset (MBU) Defeating SECDED",
-    scenario:
-      "A single neutron strike flips 2 physically adjacent SRAM bitcells in the same L2 word, causing SECDED ECC to report an uncorrectable DUE crash. How do SRAM macro designers defeat spatial MBU without paying double ECC area?",
-    options: [
-      "Increase Vdd above 1.2 V across the cache",
-      "Physical 4-way or 8-way Column Bit-Interleaving (MUX4/MUX8) scatters logical bits of one word across physically separated columns, converting a 2-bit physical burst into two independent 1-bit SECDED errors",
-      "Replace SECDED with single-bit odd parity",
-      "Disable hardware prefetching",
-    ],
-    correctIdx: 1,
-    equation: "Physical distance >= MUX_fold * Cell_Pitch  =>  2-bit burst maps to 1 bit in Word A + 1 bit in Word B (both corrected)",
-    rootCause:
-      "Single-bit Error Correction Double-bit Error Detection (SECDED) corrects 1 bit per 64b word. By interleaving column bits of 4 logical words side by side (W0[0], W1[0], W2[0], W3[0]), any adjacent physical upset flips at most 1 bit per ECC codeword, keeping both words 100% correctable.",
-    schematic: "secded_mbu",
-  },
-  {
-    id: "q-m5-nuca",
-    moduleNum: 5,
-    moduleName: "Advanced Cache Architecture",
-    topicNum: 42,
-    topicAnchor: "t42",
-    difficulty: "Principal",
-    title: "Why Hashed S-NUCA Slices Defeat Mesh Hotspots",
-    scenario:
-      "In a 32-core 2D mesh L3, naive address-range partitioning maps sequential 16 MB array allocations onto just two physical L3/HN-F slices, causing severe NoC congestion. How does XOR slice hashing fix this?",
-    options: [
-      "It forces all cores to share one global L1D",
-      "An irreversible XOR hash of upper PA bits spreads consecutive 64 B lines uniformly across all 32 L3/HN-F slices, balancing mesh bisection bandwidth",
-      "It increases cache line size to 4 KB",
-      "It moves coherence directories into DRAM",
-    ],
-    correctIdx: 1,
-    equation: "Slice_ID = Hash(PA[39:6]) mod N_slices  (every 64B increment routes to a pseudo-random mesh tile)",
-    rootCause:
-      "Contiguous physical pages allocate sequentially in DRAM. Without XOR-folded PA hashing in the Home-Node mapper, hot arrays hotspot a single mesh tile and saturate its local injection port and POCQ serialization queue.",
-    schematic: "nuca_slice_hash",
-  },
-  {
-    id: "q-m5-nine",
-    moduleNum: 5,
-    moduleName: "Advanced Cache Architecture",
-    topicNum: 43,
-    topicAnchor: "t43",
-    difficulty: "Fellow",
-    title: "Strict Inclusion Back-Invalidation Hazard",
-    scenario:
-      "A 4-core CPU uses a Strictly Inclusive 4-way L3. An L3 set fills up and evicts clean line X to make room for streaming video data, even though Core 0 has line X hot in L1D in state Modified (M). What mandatory action preserves strict inclusion?",
-    options: [
-      "Silently drop X from L3 and let Core 0 keep M in L1D",
-      "L3 must send a Back-Invalidation snoop (SnpUnique) to Core 0, flushing dirty X out of L1D and stalling Core 0 on a future L1D access",
-      "Promote X directly into Core 0's Store Buffer",
-      "Switch L3 to Write-Through mode dynamically",
-    ],
-    correctIdx: 1,
-    equation: "Inclusion Invariant: (L1 U L2) subset of L3  =>  L3 Evict(X) forces Back-Invalidate(L1/L2, X)",
-    rootCause:
-      "Strict inclusion requires every line in L1/L2 to also exist in L3 so L3 acts as the coherence directory. Consequently, an L3 conflict eviction MUST back-invalidate active L1/L2 lines—wasting capacity (inclusion shadow) and causing unexpected L1D stalls. Modern CPUs use Non-Inclusive (NINE) + Snoop Filters to avoid this.",
-    schematic: "nine_back_inv",
-  },
-  {
-    id: "q-m5-false-share",
-    moduleNum: 5,
-    moduleName: "Advanced Cache Architecture",
-    topicNum: 52,
-    topicAnchor: "t52",
-    difficulty: "Staff",
-    title: "False Sharing 64-Byte Coherency Ping-Pong",
-    scenario:
-      "Core 0 increments stats.rx_pkts (+0x00) and Core 1 increments stats.tx_pkts (+0x04) in a tight loop on an AMBA CHI mesh. Neither thread reads the other's counter, yet throughput scales at 0.12x instead of 2.0x. Why?",
-    options: [
-      "MOESI state O refuses shared reads on adjacent words",
-      "Coherence tracks 64 B lines, not 4 B words: each write forces ReadUnique/SnpUnique invalidation across the mesh, causing continuous M <-> I ownership bounce",
-      "The Store Buffer cannot forward 32-bit integers",
-      "TLB shootdowns trigger on every counter increment",
-    ],
-    correctIdx: 1,
-    equation: "T_iter(false_share) ~ 45–90 cyc coherence RFO  vs.  T_iter(padded 64B/128B) = 1–4 cyc L1D M-hit",
-    rootCause:
-      "Single-Writer Multiple-Reader (SWMR) coherence operates at 64-byte cache-line granularity (and spatial prefetchers often pair 128 B). Putting independent thread-hot variables in the same 64 B line forces endless RFO invalidation storms; alignas(64) or alignas(128) restores full parallel L1D Modified hits.",
-    schematic: "false_sharing_mesh",
-  },
-  {
-    id: "q-m6-vipt",
-    moduleNum: 6,
-    moduleName: "Virtual Memory & Cache Interaction",
-    topicNum: 59,
-    topicAnchor: "t59",
-    difficulty: "Principal",
-    title: "VIPT Virtual Color-Bit Synonym Collision",
-    scenario:
-      "An architect proposes a 64 KB, 4-way, 64 B-line VIPT L1D on an OS with 4 KB pages. How many virtual color bits leak out of the invariant page offset into the cache set index, and what bug occurs if ignored?",
-    options: [
-      "0 color bits; 64 KB 4-way VIPT is always synonym-free at 4 KB pages",
-      "2 color bits (VA[13:12]); two virtual synonyms mapping the same PA can reside in 4 different L1D sets simultaneously, creating duplicate dirty copies",
-      "4 color bits; every tag compare fails on kernel pages",
-      "1 color bit; solved automatically by setting Valid=0",
-    ],
-    correctIdx: 1,
-    equation: "Way_Size = 64 KB / 4 = 16 KB > Page_Size (4 KB)  =>  Color_Bits = log2(16 KB / 4 KB) = 2 bits (VA[13:12])",
-    rootCause:
-      "With 4 KB pages, only VA[11:0] are invariant across VA->PA translation. A 16 KB way needs 14 index+offset bits ([13:0]), so bits [13:12] come from the untranslated VPN. Two virtual addresses aliasing one PA can map to different sets, risking silent data corruption without hardware synonym back-invalidation or 8-way+ associativity (Way <= 4 KB).",
-    schematic: "vipt_color_alias",
-  },
-  {
-    id: "q-m6-tso",
-    moduleNum: 6,
-    moduleName: "Virtual Memory & Cache Interaction",
-    topicNum: 62,
-    topicAnchor: "t62",
-    difficulty: "Fellow",
-    title: "Dekker / SB Litmus Test Under x86-TSO",
-    scenario:
-      "Initial: [x]=0, [y]=0. Core 0 runs { ST [x]=1; LD r1=[y] } while Core 1 runs { ST [y]=1; LD r2=[x] }. Even on coherent x86-TSO hardware with full MESI coherence, both cores can observe (r1==0, r2==0). Why does coherence NOT prevent this?",
-    options: [
-      "MESI allows dirty writes to remain invisible forever in DRAM",
-      "Each core buffers its own store in its private FIFO Store Buffer and speculatively executes the younger load ahead of draining the store to global L1D coherence",
-      "Store-to-load forwarding bypasses the wrong variable",
-      "TSO permits Store-Store reordering globally",
-    ],
-    correctIdx: 1,
-    equation: "TSO relaxes W -> R (younger read overtakes buffered store); MFENCE / lock xchg drains SB before Load",
-    rootCause:
-      "Coherence governs ordering on ONE address across caches, whereas Memory Consistency governs multi-address interleaving including CPU Store Buffers. In TSO, each core's younger load reads L1D (seeing 0) while its own older store still sits buffered in its private Store Buffer waiting to acquire M. Inserting MFENCE (or DMB SY on ARM) drains the SB first.",
-    schematic: "tso_sb_litmus",
-  },
-  {
-    id: "q-m6-pcid",
-    moduleNum: 6,
-    moduleName: "Virtual Memory & Cache Interaction",
-    topicNum: 57,
-    topicAnchor: "t57",
-    difficulty: "Principal",
-    title: "PCID/ASID Context-Switch Immunity vs. Cross-Core Shootdown",
-    scenario:
-      "Enabling 12-bit PCID/ASID tags eliminates CR3/TTBR0 context-switch TLB flushes on single-core scheduling. Yet when Thread A frees/unmaps a shared mmap page on Core 0 while Thread B runs on Core 1, what expensive operation is STILL mandatory?",
-    options: [
-      "Flushing all 8 L1D ways via WBINVD",
-      "An inter-processor interrupt (IPI) TLB Shootdown forcing remote cores with matching ASID/PFN to execute INVLPG / TLBI and acknowledge via DSB",
-      "Re-hashing all L3 NUCA slices",
-      "Resetting the hardware stride prefetcher",
-    ],
-    correctIdx: 1,
-    equation: "Remote Unmap Cost ~ IPI Trap + TLBI/INVLPG Broadcast + DSB Sync (~1,500–4,000 cycles)",
-    rootCause:
-      "TLBs are NOT hardware-coherent on traditional x86 (or require dedicated DVM broadcast packets on ARM CHI). PCID prevents local stale hits across processes, but cross-core PTE invalidation still requires OS-driven IPI TLB shootdowns (or ARM CHI DVM/Broadcast TLBI) before freeing the physical frame.",
-    schematic: "pcid_tlb_shootdown",
-  },
-];
+import { ArrowRight, CheckCircle2, Layers, RefreshCw, RotateCcw, ShieldAlert, Trophy, XCircle } from "lucide-react";
+import { getQuestionsForRound, type QuizLevel, type SchematicKind } from "@/manual/quizData";
 
 function QuizSchematic({ kind, verified }: { kind: SchematicKind; verified: boolean }) {
   const accent = verified ? "var(--color-good)" : "var(--color-bad)";
@@ -461,7 +27,7 @@ function QuizSchematic({ kind, verified }: { kind: SchematicKind; verified: bool
           <rect x="456" y="48" width="140" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-good)" />
           <text x="526" y="65" textAnchor="middle" fill="var(--color-fg)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">PD NMOS → GND</text>
           <text x="526" y="79" textAnchor="middle" fill="var(--color-good)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">
-            {verified ? "Strong PD holds V_Q < V_M" : "Weak PD -> V_Q > V_M"}
+            {verified ? "Strong PD holds V_Q < V_M" : "Weak PD → V_Q > V_M"}
           </text>
         </svg>
       );
@@ -549,9 +115,9 @@ function QuizSchematic({ kind, verified }: { kind: SchematicKind; verified: bool
           <text x="114" y="71" textAnchor="middle" fill="var(--color-fg)" fontSize="10" fontFamily="IBM Plex Mono, monospace">4b Pre-Tag CAM∥WL</text>
           <path d="M 194 67 L 244 67" stroke={accent} strokeWidth="2.5" />
           <rect x="244" y="48" width="170" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-bad)" />
-          <text x="329" y="71" textAnchor="middle" fill="var(--color-bad)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">Mismatch → HALT WL</text>
+          <text x="329" y="71" textAnchor="middle" fill="var(--color-bad)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">Mismatch -&gt; HALT WL</text>
           <rect x="434" y="48" width="172" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-good)" />
-          <text x="520" y="71" textAnchor="middle" fill="var(--color-good)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">Match → Fire Tag+Data SA</text>
+          <text x="520" y="71" textAnchor="middle" fill="var(--color-good)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">Match -&gt; Fire Tag+Data SA</text>
         </svg>
       );
 
@@ -727,7 +293,7 @@ function QuizSchematic({ kind, verified }: { kind: SchematicKind; verified: bool
           <rect x="172" y="48" width="220" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-trace-bl)" />
           <text x="282" y="71" textAnchor="middle" fill="var(--color-trace-bl)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">Page Offset Idx VA[11:6]</text>
           <rect x="402" y="48" width="204" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-good)" />
-          <text x="504" y="71" textAnchor="middle" fill="var(--color-good)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">8-Way Shrinks Way to 8/4 KB</text>
+          <text x="504" y="71" textAnchor="middle" fill="var(--color-good)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">8-Way Shrinks Way to 4 KB</text>
         </svg>
       );
 
@@ -761,44 +327,389 @@ function QuizSchematic({ kind, verified }: { kind: SchematicKind; verified: bool
           <text x="530" y="71" textAnchor="middle" fill="var(--color-good)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">Ack → Free PFN</text>
         </svg>
       );
+
+    case "sram_snm_butterfly":
+      return (
+        <svg viewBox="0 0 640 120" className="h-auto w-full" role="img" aria-label="6T SRAM butterfly SNM collapse">
+          <rect x="16" y="16" width="608" height="88" rx="6" fill="var(--color-surface)" stroke="var(--color-border)" />
+          <text x="28" y="34" fill={accent} fontSize="9.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+            {badgeText}: {verified ? "WL=1 Lifts 0-Node Toward VDD, Shrinking Butterfly Eye to ~45% Hold SNM" : "Hold SNM (210 mV) vs Read SNM (95 mV)"}
+          </text>
+          <rect x="36" y="48" width="260" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-good)" />
+          <text x="166" y="65" textAnchor="middle" fill="var(--color-good)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">WL=0 Hold Butterfly: 210 mV</text>
+          <text x="166" y="79" textAnchor="middle" fill="var(--color-muted)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">Full Rail VTC · Isolated Cell</text>
+          <rect x="334" y="48" width="270" height="38" rx="4" fill="var(--color-bad)" fillOpacity="0.14" stroke="var(--color-bad)" />
+          <text x="469" y="65" textAnchor="middle" fill="var(--color-bad)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">WL=1 Read Butterfly: 95 mV</text>
+          <text x="469" y="79" textAnchor="middle" fill="var(--color-muted)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">AX Pulls Q=0 Upward → Knee Shifts</text>
+        </svg>
+      );
+
+    case "ddr5_per_bank_ref":
+      return (
+        <svg viewBox="0 0 640 120" className="h-auto w-full" role="img" aria-label="DDR5 same bank refresh concurrency">
+          <rect x="16" y="16" width="608" height="88" rx="6" fill="var(--color-surface)" stroke="var(--color-border)" />
+          <text x="28" y="34" fill={accent} fontSize="9.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+            {badgeText}: {verified ? "REFsb Isolates Refresh to 1 Bank/BG While Sibling Banks Keep Streaming" : "All-Bank Freeze vs Same-Bank Concurrency"}
+          </text>
+          {[0, 1, 2, 3].map((b) => {
+            const ref = b === 1;
+            return (
+              <g key={b}>
+                <rect x={34 + b * 144} y="48" width="132" height="38" rx="4" fill={ref ? "var(--color-bad)" : "var(--color-good)"} fillOpacity="0.16" stroke={ref ? "var(--color-bad)" : "var(--color-good)"} />
+                <text x={100 + b * 144} y="65" textAnchor="middle" fill="var(--color-fg)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">Bank {b}</text>
+                <text x={100 + b * 144} y="79" textAnchor="middle" fill={ref ? "var(--color-bad)" : "var(--color-good)"} fontSize="8.5" fontFamily="IBM Plex Mono, monospace">
+                  {ref ? "REFsb (tRFCsb)" : "RD/WR Active!"}
+                </text>
+              </g>
+            );
+          })}
+        </svg>
+      );
+
+    case "roofline_bw_wall":
+      return (
+        <svg viewBox="0 0 640 120" className="h-auto w-full" role="img" aria-label="Roofline memory bandwidth wall">
+          <rect x="16" y="16" width="608" height="88" rx="6" fill="var(--color-surface)" stroke="var(--color-border)" />
+          <text x="28" y="34" fill={accent} fontSize="9.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+            {badgeText}: {verified ? "AI = 0.125 FLOP/B x 100 GB/s = 12.5 GFLOP/s (0.39% Peak ALU!)" : "Streaming Kernel Below Ridge Point (32 FLOP/B)"}
+          </text>
+          <rect x="34" y="48" width="172" height="38" rx="4" fill="var(--color-bad)" fillOpacity="0.14" stroke="var(--color-bad)" />
+          <text x="120" y="71" textAnchor="middle" fill="var(--color-bad)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">AI=0.125 → 12.5 GF/s</text>
+          <path d="M 206 67 L 266 67" stroke={accent} strokeWidth="2.4" />
+          <rect x="266" y="48" width="160" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-accent)" />
+          <text x="346" y="71" textAnchor="middle" fill="var(--color-accent)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">100 GB/s DRAM Slope</text>
+          <rect x="444" y="48" width="162" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-good)" />
+          <text x="525" y="71" textAnchor="middle" fill="var(--color-good)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">Peak 3.2 TF/s (@ 32+)</text>
+        </svg>
+      );
+
+    case "skewed_assoc":
+      return (
+        <svg viewBox="0 0 640 120" className="h-auto w-full" role="img" aria-label="2-way skewed associative hashing">
+          <rect x="16" y="16" width="608" height="88" rx="6" fill="var(--color-surface)" stroke="var(--color-border)" />
+          <text x="28" y="34" fill={accent} fontSize="9.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+            {badgeText}: {verified ? "Independent XOR Hashes f0(A) & f1(A) Scatter Power-of-2 Strides Across Ways" : "Standard Set Index vs Skewed Way Hashing"}
+          </text>
+          <rect x="34" y="48" width="150" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-trace-bl)" />
+          <text x="109" y="71" textAnchor="middle" fill="var(--color-fg)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">Addr A, B, C, D</text>
+          <rect x="216" y="48" width="180" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-accent)" />
+          <text x="306" y="71" textAnchor="middle" fill="var(--color-accent)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">Way 0: f0(Addr) → Set #4</text>
+          <rect x="424" y="48" width="182" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-good)" />
+          <text x="515" y="71" textAnchor="middle" fill="var(--color-good)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">Way 1: f1(Addr) → #19, #7</text>
+        </svg>
+      );
+
+    case "way_pred_replay":
+      return (
+        <svg viewBox="0 0 640 120" className="h-auto w-full" role="img" aria-label="Way prediction fast path and misprediction replay">
+          <rect x="16" y="16" width="608" height="88" rx="6" fill="var(--color-surface)" stroke="var(--color-border)" />
+          <text x="28" y="34" fill={accent} fontSize="9.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+            {badgeText}: {verified ? "92% Fire 1 Data Way Fast; 8% Mispredict Re-Probes Winning Way K (+1-2 cyc)" : "Speculative 1-Way Data Access + Tag Verify"}
+          </text>
+          <rect x="34" y="48" width="170" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-trace-bl)" />
+          <text x="119" y="71" textAnchor="middle" fill="var(--color-fg)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">Predict W3 + 16x Tag</text>
+          <rect x="224" y="48" width="180" height="38" rx="4" fill="var(--color-good)" fillOpacity="0.14" stroke="var(--color-good)" />
+          <text x="314" y="71" textAnchor="middle" fill="var(--color-good)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">92%: Tag[3]==1 → 4c Hit</text>
+          <rect x="424" y="48" width="182" height="38" rx="4" fill="var(--color-accent)" fillOpacity="0.14" stroke="var(--color-accent)" />
+          <text x="515" y="71" textAnchor="middle" fill="var(--color-accent)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">8%: Tag[K]==1 → +2c Replay</text>
+        </svg>
+      );
+
+    case "dm_vs_2way":
+      return (
+        <svg viewBox="0 0 640 120" className="h-auto w-full" role="img" aria-label="Direct mapped thrashing vs 2-way">
+          <rect x="16" y="16" width="608" height="88" rx="6" fill="var(--color-surface)" stroke="var(--color-border)" />
+          <text x="28" y="34" fill={accent} fontSize="9.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+            {badgeText}: {verified ? "1-Way Set #1 Evicts A/B Alternately (0% Hit) vs 2-Way W0+W1 (100% Hit)" : "32 KB Stride Conflict on 0x0040 & 0x8040"}
+          </text>
+          <rect x="34" y="48" width="268" height="38" rx="4" fill="var(--color-bad)" fillOpacity="0.14" stroke="var(--color-bad)" />
+          <text x="168" y="71" textAnchor="middle" fill="var(--color-bad)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">Direct-Mapped Set#1: A ↔ B (0%)</text>
+          <rect x="338" y="48" width="268" height="38" rx="4" fill="var(--color-good)" fillOpacity="0.14" stroke="var(--color-good)" />
+          <text x="472" y="71" textAnchor="middle" fill="var(--color-good)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">2-Way Set#1: W0=A, W1=B (100%)</text>
+        </svg>
+      );
+
+    case "drrip_set_duel":
+      return (
+        <svg viewBox="0 0 640 120" className="h-auto w-full" role="img" aria-label="DRRIP set dueling architecture">
+          <rect x="16" y="16" width="608" height="88" rx="6" fill="var(--color-surface)" stroke="var(--color-border)" />
+          <text x="28" y="34" fill={accent} fontSize="9.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+            {badgeText}: {verified ? "64 Sample Sets Feed 10-bit PSEL Counter to Steer All Follower LLC Sets" : "SRRIP vs BIP Set-Dueling Arbitrator"}
+          </text>
+          <rect x="34" y="48" width="160" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-trace-bl)" />
+          <text x="114" y="71" textAnchor="middle" fill="var(--color-trace-bl)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">32 Sets: SRRIP (PSEL+)</text>
+          <rect x="214" y="48" width="160" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-accent)" />
+          <text x="294" y="71" textAnchor="middle" fill="var(--color-accent)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">32 Sets: BIP (PSEL-)</text>
+          <rect x="394" y="48" width="212" height="38" rx="4" fill="var(--color-good)" fillOpacity="0.14" stroke="var(--color-good)" />
+          <text x="500" y="71" textAnchor="middle" fill="var(--color-good)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">MSB(PSEL) → Follower Policy</text>
+        </svg>
+      );
+
+    case "crit_word_first":
+      return (
+        <svg viewBox="0 0 640 120" className="h-auto w-full" role="img" aria-label="Critical word first fill beats">
+          <rect x="16" y="16" width="608" height="88" rx="6" fill="var(--color-surface)" stroke="var(--color-border)" />
+          <text x="28" y="34" fill={accent} fontSize="9.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+            {badgeText}: {verified ? "CWF Rotates Beat 2 (+0x28) to Cycle 1 + Early Restart Saves 2 Fill Cycles" : "16B/cyc L2 → L1D Line Fill Bus"}
+          </text>
+          {[
+            ["Cyc 1: Beat 2 (+0x28)", "WAKE ROB!", "var(--color-good)"],
+            ["Cyc 2: Beat 3 (+0x30)", "Fill LFB", "var(--color-trace-bl)"],
+            ["Cyc 3: Beat 0 (+0x00)", "Fill LFB", "var(--color-trace-bl)"],
+            ["Cyc 4: Beat 1 (+0x10)", "Line Ready", "var(--color-muted)"],
+          ].map(([t, s, c], i) => (
+            <g key={String(t)}>
+              <rect x={32 + i * 146} y="48" width="136" height="38" rx="4" fill="var(--color-surface-2)" stroke={String(c)} />
+              <text x={100 + i * 146} y="64" textAnchor="middle" fill="var(--color-fg)" fontSize="8.8" fontFamily="IBM Plex Mono, monospace">{t}</text>
+              <text x={100 + i * 146} y="79" textAnchor="middle" fill={String(c)} fontSize="8.5" fontFamily="IBM Plex Mono, monospace">{s}</text>
+            </g>
+          ))}
+        </svg>
+      );
+
+    case "nontemporal_memset":
+      return (
+        <svg viewBox="0 0 640 120" className="h-auto w-full" role="img" aria-label="Zero alloc and non-temporal memset">
+          <rect x="16" y="16" width="608" height="88" rx="6" fill="var(--color-surface)" stroke="var(--color-border)" />
+          <text x="28" y="34" fill={accent} fontSize="9.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+            {badgeText}: {verified ? "WC / DC ZVA Eliminates 128 MB Useless RFO Read Before Overwrite" : "Write-Allocate RFO Traffic Penalty"}
+          </text>
+          <rect x="34" y="48" width="268" height="38" rx="4" fill="var(--color-bad)" fillOpacity="0.14" stroke="var(--color-bad)" />
+          <text x="168" y="71" textAnchor="middle" fill="var(--color-bad)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">WB+WA: 128MB RFO + 128MB WB</text>
+          <rect x="338" y="48" width="268" height="38" rx="4" fill="var(--color-good)" fillOpacity="0.14" stroke="var(--color-good)" />
+          <text x="472" y="71" textAnchor="middle" fill="var(--color-good)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">NT / CLZERO: 128MB Wr Only (2x)</text>
+        </svg>
+      );
+
+    case "sq_bloom_cam":
+      return (
+        <svg viewBox="0 0 640 120" className="h-auto w-full" role="img" aria-label="Store queue partial CAM and predictor">
+          <rect x="16" y="16" width="608" height="88" rx="6" fill="var(--color-surface)" stroke="var(--color-border)" />
+          <text x="28" y="34" fill={accent} fontSize="9.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+            {badgeText}: {verified ? "Split Fast [11:0] Match + Store-Set Predictor Beats 72x48b Full CAM Timing" : "3-Port 72-Entry Store Queue Timing Wall"}
+          </text>
+          <rect x="34" y="48" width="175" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-trace-bl)" />
+          <text x="121" y="71" textAnchor="middle" fill="var(--color-fg)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">AGU: Fast [11:0] + MDP</text>
+          <path d="M 209 67 L 249 67" stroke={accent} strokeWidth="2.4" />
+          <rect x="249" y="48" width="170" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-accent)" />
+          <text x="334" y="71" textAnchor="middle" fill="var(--color-accent)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">Speculative Forward</text>
+          <rect x="439" y="48" width="167" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-good)" />
+          <text x="522" y="71" textAnchor="middle" fill="var(--color-good)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">Full 48b Check @ Retire</text>
+        </svg>
+      );
+
+    case "mshr_exhaust":
+      return (
+        <svg viewBox="0 0 640 120" className="h-auto w-full" role="img" aria-label="MSHR file full structural stall">
+          <rect x="16" y="16" width="608" height="88" rx="6" fill="var(--color-surface)" stroke="var(--color-border)" />
+          <text x="28" y="34" fill={accent} fontSize="9.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+            {badgeText}: {verified ? "12 Distinct MSHRs Full → Miss #13 NACKed to Replay Queue Until L2 Fill" : "MSHR Capacity Wall Under Sparse Gather"}
+          </text>
+          <rect x="34" y="48" width="230" height="38" rx="4" fill="var(--color-accent)" fillOpacity="0.16" stroke="var(--color-accent)" />
+          <text x="149" y="71" textAnchor="middle" fill="var(--color-accent)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">MSHR[0..11]: 12/12 Active</text>
+          <rect x="284" y="48" width="150" height="38" rx="4" fill="var(--color-bad)" fillOpacity="0.16" stroke="var(--color-bad)" />
+          <text x="359" y="71" textAnchor="middle" fill="var(--color-bad)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">Miss #13 → NACK</text>
+          <rect x="454" y="48" width="152" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-good)" />
+          <text x="530" y="71" textAnchor="middle" fill="var(--color-good)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">L2 Fill Frees MSHR</text>
+        </svg>
+      );
+
+    case "prefetch_page_clip":
+      return (
+        <svg viewBox="0 0 640 120" className="h-auto w-full" role="img" aria-label="Prefetch 4KB page boundary clip">
+          <rect x="16" y="16" width="608" height="88" rx="6" fill="var(--color-surface)" stroke="var(--color-border)" />
+          <text x="28" y="34" fill={accent} fontSize="9.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+            {badgeText}: {verified ? "VA 0x...0FC0 + 64B Crosses Into Unknown PFN / MMIO → CLIP AT 4 KB!" : "Stride Prefetcher at Page Edge"}
+          </text>
+          <rect x="34" y="48" width="230" height="38" rx="4" fill="var(--color-good)" fillOpacity="0.14" stroke="var(--color-good)" />
+          <text x="149" y="71" textAnchor="middle" fill="var(--color-good)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">Page N: ...0F80 → ...0FC0 (OK)</text>
+          <line x1="286" y1="44" x2="286" y2="92" stroke="var(--color-bad)" strokeWidth="3" strokeDasharray="4 2" />
+          <rect x="308" y="48" width="298" height="38" rx="4" fill="var(--color-bad)" fillOpacity="0.14" stroke="var(--color-bad)" />
+          <text x="457" y="71" textAnchor="middle" fill="var(--color-bad)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">4KB Wall: ...1000 PFN Unknown → CLIP</text>
+        </svg>
+      );
+
+    case "chi_vc_deadlock":
+      return (
+        <svg viewBox="0 0 640 120" className="h-auto w-full" role="img" aria-label="AMBA CHI virtual channel deadlock breaking">
+          <rect x="16" y="16" width="608" height="88" rx="6" fill="var(--color-surface)" stroke="var(--color-border)" />
+          <text x="28" y="34" fill={accent} fontSize="9.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+            {badgeText}: {verified ? "4 Independent VCs Break Cyclic Dependency: DAT & RSP Always Drain!" : "Single-Queue Head-of-Line Deadlock"}
+          </text>
+          {[
+            ["VC0: REQ", "Lowest Prio", "var(--color-trace-bl)"],
+            ["VC1: SNP", "Home → RN", "var(--color-bad)"],
+            ["VC2: DAT", "Always Drains", "var(--color-good)"],
+            ["VC3: RSP", "CompAck Sink", "var(--color-accent)"],
+          ].map(([vc, d, c], i) => (
+            <g key={String(vc)}>
+              <rect x={34 + i * 146} y="48" width="134" height="38" rx="4" fill="var(--color-surface-2)" stroke={String(c)} />
+              <text x={101 + i * 146} y="65" textAnchor="middle" fill={String(c)} fontSize="9.5" fontWeight="600" fontFamily="IBM Plex Mono, monospace">{vc}</text>
+              <text x={101 + i * 146} y="79" textAnchor="middle" fill="var(--color-muted)" fontSize="8.5" fontFamily="IBM Plex Mono, monospace">{d}</text>
+            </g>
+          ))}
+        </svg>
+      );
+
+    case "sf_evict_backinv":
+      return (
+        <svg viewBox="0 0 640 120" className="h-auto w-full" role="img" aria-label="Snoop filter capacity eviction back-invalidation">
+          <rect x="16" y="16" width="608" height="88" rx="6" fill="var(--color-surface)" stroke="var(--color-border)" />
+          <text x="28" y="34" fill={accent} fontSize="9.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+            {badgeText}: {verified ? "SF Eviction of Y MUST Send SnpUnique to C3 & C9 to Preserve Coherence!" : "Snoop Filter Capacity Pressure"}
+          </text>
+          <rect x="34" y="48" width="170" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-bad)" />
+          <text x="119" y="71" textAnchor="middle" fill="var(--color-bad)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">SF Set Full → Evict Y</text>
+          <path d="M 204 67 L 254 67" stroke="var(--color-bad)" strokeWidth="2.4" />
+          <rect x="254" y="48" width="170" height="38" rx="4" fill="var(--color-bad)" fillOpacity="0.14" stroke="var(--color-bad)" />
+          <text x="339" y="71" textAnchor="middle" fill="var(--color-bad)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">SnpUnique(C3, C9)</text>
+          <rect x="444" y="48" width="162" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-good)" />
+          <text x="525" y="71" textAnchor="middle" fill="var(--color-good)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">Safe SF Reuse (SWMR)</text>
+        </svg>
+      );
+
+    case "victim_cache_swap":
+      return (
+        <svg viewBox="0 0 640 120" className="h-auto w-full" role="img" aria-label="Victim cache swap rescue">
+          <rect x="16" y="16" width="608" height="88" rx="6" fill="var(--color-surface)" stroke="var(--color-border)" />
+          <text x="28" y="34" fill={accent} fontSize="9.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+            {badgeText}: {verified ? "8-Entry Fully-Assoc Victim CAM Rescues Hot-Set Conflicts in 1–2 Cycles" : "4-Way Set#12 Conflict Spill"}
+          </text>
+          <rect x="34" y="48" width="186" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-trace-bl)" />
+          <text x="127" y="71" textAnchor="middle" fill="var(--color-fg)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">L1D Set#12 (4 Ways)</text>
+          <path d="M 220 67 L 284 67" stroke="var(--color-good)" strokeWidth="2.4" />
+          <text x="252" y="61" textAnchor="middle" fill="var(--color-good)" fontSize="8" fontFamily="IBM Plex Mono, monospace">Swap</text>
+          <rect x="284" y="48" width="190" height="38" rx="4" fill="var(--color-good)" fillOpacity="0.14" stroke="var(--color-good)" />
+          <text x="379" y="71" textAnchor="middle" fill="var(--color-good)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">8-Entry Victim CAM</text>
+          <rect x="494" y="48" width="112" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-muted)" />
+          <text x="550" y="71" textAnchor="middle" fill="var(--color-muted)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">L2 Bypassed</text>
+        </svg>
+      );
+
+    case "arm_ldar_stlr":
+      return (
+        <svg viewBox="0 0 640 120" className="h-auto w-full" role="img" aria-label="ARMv8 Release-Acquire one-way barrier">
+          <rect x="16" y="16" width="608" height="88" rx="6" fill="var(--color-surface)" stroke="var(--color-border)" />
+          <text x="28" y="34" fill={accent} fontSize="9.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+            {badgeText}: {verified ? "STLR → LDAR Half-Barrier Enforces Release-Acquire Causal Edge Without DMB SY" : "Weakly Ordered Producer → Consumer"}
+          </text>
+          <rect x="34" y="48" width="175" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-accent)" />
+          <text x="121" y="71" textAnchor="middle" fill="var(--color-fg)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">T0: data=42; STLR flag</text>
+          <path d="M 209 67 L 269 67" stroke="var(--color-good)" strokeWidth="2.5" />
+          <rect x="269" y="48" width="146" height="38" rx="4" fill="var(--color-good)" fillOpacity="0.14" stroke="var(--color-good)" />
+          <text x="342" y="71" textAnchor="middle" fill="var(--color-good)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">Sync Edge (flag==1)</text>
+          <path d="M 415 67 L 445 67" stroke="var(--color-good)" strokeWidth="2.5" />
+          <rect x="445" y="48" width="161" height="38" rx="4" fill="var(--color-surface-2)" stroke="var(--color-trace-bl)" />
+          <text x="525" y="71" textAnchor="middle" fill="var(--color-fg)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">T1: LDAR → LD data=42</text>
+        </svg>
+      );
+
+    case "page_walk_cache":
+      return (
+        <svg viewBox="0 0 640 120" className="h-auto w-full" role="img" aria-label="4-level Page Walk Cache latency compression">
+          <rect x="16" y="16" width="608" height="88" rx="6" fill="var(--color-surface)" stroke="var(--color-border)" />
+          <text x="28" y="34" fill={accent} fontSize="9.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+            {badgeText}: {verified ? "PWC Hits on PML4 + PDPT + PD Compress 4-Hop Walk to 1 Leaf PTE Fetch" : "4-Level x86-64 Page Table Walk"}
+          </text>
+          {[
+            ["PML4 (512GB)", "PWC HIT", "var(--color-good)"],
+            ["PDPT (1GB)", "PWC HIT", "var(--color-good)"],
+            ["PD (2MB)", "PWC HIT", "var(--color-good)"],
+            ["Leaf PT (4KB)", "1 Fetch", "var(--color-accent)"],
+          ].map(([lvl, s, c], i) => (
+            <g key={String(lvl)}>
+              <rect x={34 + i * 146} y="48" width="134" height="38" rx="4" fill="var(--color-surface-2)" stroke={String(c)} />
+              <text x={101 + i * 146} y="65" textAnchor="middle" fill="var(--color-fg)" fontSize="9" fontFamily="IBM Plex Mono, monospace">{lvl}</text>
+              <text x={101 + i * 146} y="79" textAnchor="middle" fill={String(c)} fontSize="8.5" fontFamily="IBM Plex Mono, monospace">{s}</text>
+            </g>
+          ))}
+        </svg>
+      );
+
+    case "thp_tlb_reach":
+      return (
+        <svg viewBox="0 0 640 120" className="h-auto w-full" role="img" aria-label="2MB Huge Pages expanding TLB reach 512x">
+          <rect x="16" y="16" width="608" height="88" rx="6" fill="var(--color-surface)" stroke="var(--color-border)" />
+          <text x="28" y="34" fill={accent} fontSize="9.5" fontWeight="700" fontFamily="IBM Plex Mono, monospace">
+            {badgeText}: {verified ? "2 MB THP Expands L2 sTLB Reach from 6 MB → 3.0 GB (Covers 1 GB Table!)" : "4 KB Page TLB Reach Thrash"}
+          </text>
+          <rect x="34" y="48" width="268" height="38" rx="4" fill="var(--color-bad)" fillOpacity="0.14" stroke="var(--color-bad)" />
+          <text x="168" y="71" textAnchor="middle" fill="var(--color-bad)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">4KB Pages: L1 256KB · L2 6MB</text>
+          <rect x="338" y="48" width="268" height="38" rx="4" fill="var(--color-good)" fillOpacity="0.14" stroke="var(--color-good)" />
+          <text x="472" y="71" textAnchor="middle" fill="var(--color-good)" fontSize="9.5" fontFamily="IBM Plex Mono, monospace">2MB THP: L1 128MB · L2 3.0GB!</text>
+        </svg>
+      );
   }
 }
 
-const STORAGE_KEY = "st-principal-quiz-v1";
+interface CompletedRoundRecord {
+  round: number;
+  levelLabel: string;
+  correct: number;
+  total: number;
+}
+
+interface PersistedQuizState {
+  round: number;
+  answers: Record<string, number>;
+  history: CompletedRoundRecord[];
+}
+
+const STORAGE_KEY = "st-principal-quiz-v2";
+const LEVELS: Array<"All" | QuizLevel> = ["All", "Staff", "Principal", "Fellow"];
 
 export function PrincipalQuiz({ onJumpToTopic }: { onJumpToTopic: (anchor: string) => void }) {
+  const [round, setRound] = useState(1);
+  const [levelFilter, setLevelFilter] = useState<"All" | QuizLevel>("All");
   const [modFilter, setModFilter] = useState<number>(0); // 0 = All
   const [qIndex, setQIndex] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});
+  const [history, setHistory] = useState<CompletedRoundRecord[]>([]);
+  const [autoRotate, setAutoRotate] = useState(true);
+  const [countdown, setCountdown] = useState<number | null>(null);
 
   useEffect(() => {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        const parsed = JSON.parse(raw) as Record<string, number>;
-        if (parsed && typeof parsed === "object") setAnswers(parsed);
+        const parsed = JSON.parse(raw) as Partial<PersistedQuizState>;
+        if (typeof parsed.round === "number" && parsed.round >= 1) setRound(parsed.round);
+        if (parsed.answers && typeof parsed.answers === "object") setAnswers(parsed.answers);
+        if (Array.isArray(parsed.history)) setHistory(parsed.history.slice(0, 8));
       }
     } catch {
       /* ignore */
     }
   }, []);
 
-  const persistAnswers = (next: Record<string, number>) => {
-    setAnswers(next);
+  const saveState = (nextRound: number, nextAnswers: Record<string, number>, nextHistory: CompletedRoundRecord[]) => {
+    setRound(nextRound);
+    setAnswers(nextAnswers);
+    setHistory(nextHistory);
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ round: nextRound, answers: nextAnswers, history: nextHistory }),
+      );
     } catch {
       /* ignore */
     }
   };
 
+  const roundQuestions = useMemo(() => getQuestionsForRound(round), [round]);
+
   const filtered = useMemo(
-    () => (modFilter === 0 ? QUESTIONS : QUESTIONS.filter((q) => q.moduleNum === modFilter)),
-    [modFilter],
+    () =>
+      roundQuestions.filter(
+        (q) =>
+          (modFilter === 0 || q.moduleNum === modFilter) &&
+          (levelFilter === "All" || q.difficulty === levelFilter),
+      ),
+    [roundQuestions, modFilter, levelFilter],
   );
 
   const safeIdx = Math.min(qIndex, Math.max(0, filtered.length - 1));
-  const cur = filtered[safeIdx] ?? QUESTIONS[0];
+  const cur = filtered[safeIdx] ?? roundQuestions[0];
   const selected = answers[cur.id];
   const isAnswered = typeof selected === "number";
   const isCorrect = isAnswered && selected === cur.correctIdx;
@@ -814,20 +725,87 @@ export function PrincipalQuiz({ onJumpToTopic }: { onJumpToTopic: (anchor: strin
       5: { total: 0, answered: 0, correct: 0 },
       6: { total: 0, answered: 0, correct: 0 },
     };
-    for (const q of QUESTIONS) {
+    const perLevel: Record<QuizLevel, { total: number; answered: number; correct: number }> = {
+      Staff: { total: 0, answered: 0, correct: 0 },
+      Principal: { total: 0, answered: 0, correct: 0 },
+      Fellow: { total: 0, answered: 0, correct: 0 },
+    };
+
+    for (const q of roundQuestions) {
       perMod[q.moduleNum].total += 1;
+      perLevel[q.difficulty].total += 1;
       const a = answers[q.id];
       if (typeof a === "number") {
         totalAnswered += 1;
         perMod[q.moduleNum].answered += 1;
+        perLevel[q.difficulty].answered += 1;
         if (a === q.correctIdx) {
           totalCorrect += 1;
           perMod[q.moduleNum].correct += 1;
+          perLevel[q.difficulty].correct += 1;
         }
       }
     }
-    return { totalAnswered, totalCorrect, perMod };
-  }, [answers]);
+
+    const filteredAnswered = filtered.filter((q) => typeof answers[q.id] === "number").length;
+    const filteredCorrect = filtered.filter((q) => answers[q.id] === q.correctIdx).length;
+    const allFilteredDone = filtered.length > 0 && filteredAnswered === filtered.length;
+
+    return {
+      totalAnswered,
+      totalCorrect,
+      perMod,
+      perLevel,
+      filteredAnswered,
+      filteredCorrect,
+      allFilteredDone,
+    };
+  }, [roundQuestions, filtered, answers]);
+
+  const advanceToFreshRound = () => {
+    const rec: CompletedRoundRecord = {
+      round,
+      levelLabel: levelFilter === "All" ? "All Levels" : `${levelFilter} Level`,
+      correct: stats.filteredCorrect,
+      total: filtered.length,
+    };
+    const nextHistory = [rec, ...history].slice(0, 8);
+    setCountdown(null);
+    setQIndex(0);
+    saveState(round + 1, {}, nextHistory);
+  };
+
+  // Start automatic 4s countdown to change ALL questions when the active set completes
+  useEffect(() => {
+    if (!stats.allFilteredDone || !autoRotate) {
+      setCountdown(null);
+      return;
+    }
+    setCountdown(4);
+    const id = window.setInterval(() => {
+      setCountdown((c) => {
+        if (c === null) return null;
+        if (c <= 1) {
+          window.clearInterval(id);
+          return 0;
+        }
+        return c - 1;
+      });
+    }, 1000);
+    return () => window.clearInterval(id);
+  }, [stats.allFilteredDone, autoRotate, round, levelFilter, modFilter]);
+
+  useEffect(() => {
+    if (countdown === 0 && stats.allFilteredDone) {
+      advanceToFreshRound();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [countdown]);
+
+  const handleSelectOption = (idx: number) => {
+    const nextAnswers = { ...answers, [cur.id]: idx };
+    saveState(round, nextAnswers, history);
+  };
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8 md:px-8">
@@ -835,39 +813,96 @@ export function PrincipalQuiz({ onJumpToTopic }: { onJumpToTopic: (anchor: strin
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
         <div>
           <p className="font-mono text-xs tracking-[0.16em] text-accent uppercase">
-            Principal Verification Bench · 18 Silicon Scenarios · Modules 1–6
+            Scenario Set #{round} · {roundQuestions.length} Silicon Scenarios · Modules 1–6
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-fg md:text-3xl">
-            Architectural Quiz &amp; Immediate Schematic Verification
+            Multi-Level Architectural Quiz &amp; Schematic Verification
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-muted">
-            Diagnose timing corners, bit-budgets, coherence races, and memory-model litmus bugs. Selecting an option immediately verifies the hardware schematic and first-principles equation.
+            Select your engineering tier (Staff, Principal, or Fellow) and module scope. Completing every question in the active set automatically rotates in a brand-new set of scenarios.
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2.5">
           <div className="rounded-md border border-border bg-surface px-3.5 py-2 text-right font-mono">
-            <p className="text-[0.65rem] text-muted uppercase">Verified Score</p>
+            <p className="text-[0.65rem] text-muted uppercase">Set #{round} Score</p>
             <p className="text-base font-semibold text-fg tabular-nums">
-              {stats.totalCorrect} / {QUESTIONS.length}{" "}
-              <span className="text-xs text-muted">({stats.totalAnswered} tried)</span>
+              {stats.filteredCorrect} / {filtered.length}{" "}
+              <span className="text-xs text-muted">({stats.filteredAnswered} tried)</span>
             </p>
           </div>
           <button
             type="button"
             onClick={() => {
-              persistAnswers({});
+              setCountdown(null);
               setQIndex(0);
+              saveState(round + 1, {}, history);
+            }}
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-accent/60 bg-accent/10 px-3 text-xs font-mono text-accent hover:bg-accent/20"
+            title="Switch to next scenario set immediately"
+          >
+            <RefreshCw className="size-3.5" />
+            New Set
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setCountdown(null);
+              setQIndex(0);
+              saveState(round, {}, history);
             }}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border bg-surface-2 px-3 text-xs font-mono text-fg hover:border-accent"
           >
             <RotateCcw className="size-3.5" />
-            Reset Exam
+            Reset Set
           </button>
         </div>
       </div>
 
+      {/* Engineering Level Selector + Auto-Rotate Toggle */}
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface p-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 px-2 font-mono text-[0.7rem] tracking-wider text-muted uppercase">
+            <Layers className="size-3.5 text-accent" />
+            Level:
+          </span>
+          {LEVELS.map((lvl) => {
+            const counts =
+              lvl === "All"
+                ? `${stats.totalCorrect}/${roundQuestions.length}`
+                : `${stats.perLevel[lvl].correct}/${stats.perLevel[lvl].total}`;
+            return (
+              <button
+                key={lvl}
+                type="button"
+                onClick={() => {
+                  setLevelFilter(lvl);
+                  setQIndex(0);
+                }}
+                className={`min-h-9 rounded px-3 font-mono text-xs transition-colors tabular-nums ${
+                  levelFilter === lvl
+                    ? "bg-accent text-accent-fg font-semibold"
+                    : "border border-border/60 bg-bg text-muted hover:text-fg"
+                }`}
+              >
+                {lvl === "All" ? "All Levels" : lvl} ({counts})
+              </button>
+            );
+          })}
+        </div>
+
+        <label className="flex cursor-pointer items-center gap-2 px-2 font-mono text-xs text-muted">
+          <input
+            type="checkbox"
+            checked={autoRotate}
+            onChange={(e) => setAutoRotate(e.target.checked)}
+            className="size-4 accent-accent"
+          />
+          Auto-change all on completion
+        </label>
+      </div>
+
       {/* Module filter segmented controls */}
-      <div className="mt-5 flex flex-wrap items-center gap-1.5 rounded-lg border border-border bg-surface p-1.5">
+      <div className="mt-2.5 flex flex-wrap items-center gap-1.5 rounded-lg border border-border bg-surface p-1.5">
         <button
           type="button"
           onClick={() => {
@@ -878,27 +913,72 @@ export function PrincipalQuiz({ onJumpToTopic }: { onJumpToTopic: (anchor: strin
             modFilter === 0 ? "bg-accent text-accent-fg font-semibold" : "text-muted hover:text-fg"
           }`}
         >
-          All Modules ({QUESTIONS.length})
+          All Modules ({roundQuestions.filter((q) => levelFilter === "All" || q.difficulty === levelFilter).length})
         </button>
         {[1, 2, 3, 4, 5, 6].map((m) => {
-          const pm = stats.perMod[m];
+          const matching = roundQuestions.filter(
+            (q) => q.moduleNum === m && (levelFilter === "All" || q.difficulty === levelFilter),
+          );
+          const corr = matching.filter((q) => answers[q.id] === q.correctIdx).length;
           return (
             <button
               key={m}
               type="button"
+              disabled={matching.length === 0}
               onClick={() => {
                 setModFilter(m);
                 setQIndex(0);
               }}
-              className={`min-h-9 rounded px-3 font-mono text-xs transition-colors tabular-nums ${
+              className={`min-h-9 rounded px-3 font-mono text-xs transition-colors tabular-nums disabled:opacity-40 ${
                 modFilter === m ? "bg-accent text-accent-fg font-semibold" : "text-muted hover:text-fg"
               }`}
             >
-              M{m} ({pm.correct}/{pm.total})
+              M{m} ({corr}/{matching.length})
             </button>
           );
         })}
       </div>
+
+      {/* Completion Banner when all filtered questions in the set are answered */}
+      {stats.allFilteredDone ? (
+        <div className="mt-4 rounded-lg border border-good/60 bg-good/10 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <Trophy className="mt-0.5 size-5 shrink-0 text-good" />
+              <div>
+                <p className="font-mono text-xs font-semibold tracking-wider text-good uppercase">
+                  Scenario Set #{round} Complete · {stats.filteredCorrect}/{filtered.length} Verified (
+                  {Math.round((stats.filteredCorrect / Math.max(1, filtered.length)) * 100)}%)
+                </p>
+                <p className="mt-1 text-sm text-fg">
+                  {countdown !== null
+                    ? `All ${filtered.length} scenarios answered! Rotating to fresh Scenario Set #${round + 1} in ${countdown}s...`
+                    : `All ${filtered.length} scenarios in this set are complete. Load Scenario Set #${round + 1} for an entirely new question bank.`}
+                </p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {countdown !== null ? (
+                <button
+                  type="button"
+                  onClick={() => setCountdown(null)}
+                  className="min-h-9 rounded border border-border bg-surface px-3 font-mono text-xs text-fg hover:border-accent"
+                >
+                  Stay &amp; Review
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={advanceToFreshRound}
+                className="inline-flex min-h-9 items-center gap-1.5 rounded bg-accent px-3.5 font-mono text-xs font-semibold text-accent-fg"
+              >
+                <RefreshCw className="size-3.5" />
+                Change All to Set #{round + 1} Now
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {/* Question selector strip */}
       <div className="mt-4 flex flex-wrap gap-1.5">
@@ -922,7 +1002,7 @@ export function PrincipalQuiz({ onJumpToTopic }: { onJumpToTopic: (anchor: strin
                     : "border-border bg-surface text-muted hover:text-fg"
               }`}
             >
-              Q{idx + 1} · T{String(q.topicNum).padStart(2, "0")}
+              Q{idx + 1} · {q.difficulty[0]} · T{String(q.topicNum).padStart(2, "0")}
             </button>
           );
         })}
@@ -932,7 +1012,8 @@ export function PrincipalQuiz({ onJumpToTopic }: { onJumpToTopic: (anchor: strin
       <article className="mt-5 rounded-lg border border-border bg-surface p-5 md:p-6">
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-muted">
           <span>
-            Module {cur.moduleNum}: {cur.moduleName} · Topic {String(cur.topicNum).padStart(2, "0")} · {cur.difficulty} Level
+            Set #{round} · Module {cur.moduleNum}: {cur.moduleName} · Topic {String(cur.topicNum).padStart(2, "0")} ·{" "}
+            <strong className="text-accent">{cur.difficulty} Level</strong>
           </span>
           <span className="tabular-nums">
             Scenario {safeIdx + 1} of {filtered.length}
@@ -962,7 +1043,7 @@ export function PrincipalQuiz({ onJumpToTopic }: { onJumpToTopic: (anchor: strin
               <button
                 key={opt}
                 type="button"
-                onClick={() => persistAnswers({ ...answers, [cur.id]: idx })}
+                onClick={() => handleSelectOption(idx)}
                 className={`flex w-full min-h-12 items-start gap-3 rounded-md border px-4 py-3 text-left text-sm transition-colors ${tone}`}
               >
                 <span className="mt-0.5 shrink-0 font-mono text-xs font-semibold text-accent">
@@ -1024,18 +1105,56 @@ export function PrincipalQuiz({ onJumpToTopic }: { onJumpToTopic: (anchor: strin
           >
             Previous Scenario
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              if (safeIdx < filtered.length - 1) setQIndex((i) => i + 1);
-              else setQIndex(0);
-            }}
-            className="min-h-11 rounded-md bg-accent px-4 text-sm font-medium text-accent-fg"
-          >
-            {safeIdx < filtered.length - 1 ? "Next Scenario" : "Loop to First"}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {stats.allFilteredDone ? (
+              <button
+                type="button"
+                onClick={advanceToFreshRound}
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-good px-4 text-sm font-medium text-bg"
+              >
+                <RefreshCw className="size-4" />
+                Complete &amp; Load All New Questions (Set #{round + 1})
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => {
+                if (safeIdx < filtered.length - 1) setQIndex((i) => i + 1);
+                else {
+                  const firstUnanswered = filtered.findIndex((q) => typeof answers[q.id] !== "number");
+                  setQIndex(firstUnanswered !== -1 ? firstUnanswered : 0);
+                }
+              }}
+              className="min-h-11 rounded-md bg-accent px-4 text-sm font-medium text-accent-fg"
+            >
+              {safeIdx < filtered.length - 1
+                ? "Next Scenario"
+                : stats.allFilteredDone
+                  ? "Jump to First"
+                  : "Next Unanswered"}
+            </button>
+          </div>
         </div>
       </article>
+
+      {/* Past Completed Rounds Ledger */}
+      {history.length > 0 ? (
+        <div className="mt-5 rounded-lg border border-border bg-surface p-4">
+          <p className="font-mono text-[0.7rem] tracking-[0.14em] text-muted uppercase">
+            Completed Scenario Sets Ledger
+          </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {history.map((h, i) => (
+              <span
+                key={`${h.round}-${i}`}
+                className="rounded border border-border bg-bg px-2.5 py-1 font-mono text-xs text-fg tabular-nums"
+              >
+                Set #{h.round} ({h.levelLabel}): <strong className="text-good">{h.correct}/{h.total}</strong>
+              </span>
+            ))}
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
