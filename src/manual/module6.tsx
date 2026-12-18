@@ -6,10 +6,10 @@ export function Module6() {
   return (
     <>
       <header id="m6" className="scroll-mt-24 mt-14 mb-8 max-w-3xl">
-        <p className="font-mono text-xs tracking-[0.16em] text-accent uppercase">Module 6 · Topics 55–62</p>
-        <h2 className="mt-1 text-3xl font-semibold tracking-tight">Virtual memory and cache interaction</h2>
+        <p className="font-mono text-xs tracking-[0.14em] text-accent uppercase">Module 6 · Topics 55–62 · Virtual Addresses &amp; Ordering</p>
+        <h2 className="mt-1 text-3xl font-semibold tracking-tight">Virtual Memory and Cache Interaction</h2>
         <p className="mt-3 text-sm leading-relaxed text-muted">
-          Where the ISA’s flat virtual address space slams into physical cache geometry: radix page walkers, TLBs, PIPT vs. VIPT vs. VIVT trade-offs, virtual synonym/homonym aliasing, and the hardware memory-ordering fences (<code className="font-mono text-[0.88em]">TSO</code>, <code className="font-mono text-[0.88em]">DMB</code>, <code className="font-mono text-[0.88em]">MFENCE</code>, acquire/release) that finalize silicon correctness.
+          Understand how programs' private virtual addresses work together with physical RAM and caches. Covers page tables, the TLB translation cache, PIPT vs. VIPT vs. VIVT cache lookups, avoiding aliasing bugs, and how memory barriers keep multi-threaded programs in the right order.
         </p>
       </header>
       <Topic55 />

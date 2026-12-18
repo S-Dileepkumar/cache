@@ -4,14 +4,14 @@ export function Module7() {
   return (
     <>
       <header id="m7" className="scroll-mt-24 mt-14 mb-8 max-w-3xl">
-        <p className="font-mono text-xs tracking-[0.16em] text-accent uppercase">
-          Module 7 · Topics 63–66 · Unlocked Edition
+        <p className="font-mono text-xs tracking-[0.14em] text-accent uppercase">
+          Module 7 · Topics 63–66 · Modern Hardware &amp; AI Memory
         </p>
         <h2 className="mt-1 text-3xl font-semibold tracking-tight">
-          Modern memory fabrics, packaging &amp; accelerator memory
+          Modern Memory Fabrics, Packaging &amp; Accelerator Memory
         </h2>
         <p className="mt-3 text-sm leading-relaxed text-muted">
-          When AI accelerators and disaggregated servers outgrew organic PCB traces, memory moved onto silicon interposers, PCIe/FlexBus coherent fabrics, die-to-die UCIe links, and software-managed compute-in-memory arrays.
+          Explore how modern GPUs, AI accelerators, and cloud servers break past traditional RAM limits using vertically stacked High-Bandwidth Memory (HBM), CXL memory expansion pools, modular chiplets (UCIe), and software-managed scratchpad memories.
         </p>
       </header>
       <Topic63 />

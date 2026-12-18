@@ -1,11 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, CheckCircle2, GraduationCap, Lock, Menu, Moon, Search, Sun, Unlock, X } from "lucide-react";
 import {
-  FOUNDATION_TOPIC_COUNT,
-  foundationTopics,
-  modules,
-  type Module,
-} from "@/manual/syllabus";
+  BookOpen,
+  CheckCircle2,
+  ChevronDown,
+  Cpu,
+  GraduationCap,
+  Layers,
+  Menu,
+  Moon,
+  Search,
+  Sparkles,
+  Sun,
+  X,
+} from "lucide-react";
+import { LAB_DIRECTORY, modules, type Module } from "@/manual/syllabus";
+import { LEARNING_TRACKS } from "@/manual/referenceData";
 import { Module1 } from "@/manual/module1";
 import { Module2 } from "@/manual/module2";
 import { Module3 } from "@/manual/module3";
@@ -17,7 +26,8 @@ import { Module8 } from "@/manual/module8";
 import { Module9 } from "@/manual/module9";
 import { PrincipalQuiz } from "@/manual/PrincipalQuiz";
 import { CheatSheetView } from "@/manual/CheatSheetDrawer";
-import { CompletionProvider } from "@/manual/ui";
+import { TotalWordGlossary } from "@/manual/TotalWordGlossary";
+import { CompletionProvider, type ReadingMode } from "@/manual/ui";
 
 const LAB_TO_TOPIC: Record<string, string> = {
   "lab-sram": "t03",
@@ -38,6 +48,7 @@ const LAB_TO_TOPIC: Record<string, string> = {
 const COMPLETED_STORAGE_KEY = "st-completed-topics";
 const BOOKMARKS_STORAGE_KEY = "st-bookmarks";
 const NOTES_STORAGE_KEY = "st-notes";
+const READING_MODE_KEY = "st-reading-mode";
 
 function loadSavedBookmarks(): number[] {
   try {
@@ -104,6 +115,8 @@ function applyTheme(theme: "dark" | "light") {
 
 export function ManualApp() {
   const [mode, setMode] = useState<"manual" | "quiz" | "cheatsheet">("manual");
+  const [readingMode, setReadingMode] = useState<ReadingMode>("full");
+  const [labsOpen, setLabsOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [theme, setTheme] = useState<"dark" | "light">("dark");
@@ -111,6 +124,8 @@ export function ManualApp() {
   const [completed, setCompleted] = useState<number[]>([]);
   const [bookmarks, setBookmarks] = useState<number[]>([]);
   const [notes, setNotes] = useState<Record<number, string>>({});
+  const [activeGlossaryId, setActiveGlossaryId] = useState<string | null>(null);
+  const [lastReadingTarget, setLastReadingTarget] = useState<{ anchor: string; label: string } | null>(null);
   const mainRef = useRef<HTMLElement>(null);
   const navRef = useRef<HTMLElement>(null);
   const itemRefs = useRef<Record<string, HTMLElement | null>>({});
@@ -124,6 +139,10 @@ export function ManualApp() {
         setTheme(saved);
         document.documentElement.dataset.theme = saved;
       }
+      const savedDepth = localStorage.getItem(READING_MODE_KEY);
+      if (savedDepth === "full" || savedDepth === "essentials") {
+        setReadingMode(savedDepth);
+      }
     } catch {
       /* ignore */
     }
@@ -132,16 +151,18 @@ export function ManualApp() {
     setNotes(loadSavedNotes());
   }, []);
 
+  const updateReadingMode = useCallback((next: ReadingMode) => {
+    setReadingMode(next);
+    try {
+      localStorage.setItem(READING_MODE_KEY, next);
+    } catch {
+      /* private mode */
+    }
+  }, []);
+
   const completedSet = useMemo(() => new Set(completed), [completed]);
   const bookmarkSet = useMemo(() => new Set(bookmarks), [bookmarks]);
-
-  const remainingFoundation = useMemo(
-    () => foundationTopics.filter((t) => !completedSet.has(t.n)),
-    [completedSet],
-  );
-
-  const foundationDoneCount = FOUNDATION_TOPIC_COUNT - remainingFoundation.length;
-  const advancedUnlocked = foundationDoneCount === FOUNDATION_TOPIC_COUNT;
+  const advancedUnlocked = true;
 
   const scrollToElementId = useCallback((id: string) => {
     const root = mainRef.current;
@@ -154,30 +175,43 @@ export function ManualApp() {
 
   const jump = useCallback(
     (id: string) => {
-      const isGatedTarget =
-        !advancedUnlocked &&
-        (id === "m7" ||
-          id === "m8" ||
-          id === "m9" ||
-          id === "lab-security" ||
-          id === "lab-roofline" ||
-          (/^t\d{2}$/.test(id) && Number(id.slice(1)) > FOUNDATION_TOPIC_COUNT));
-
-      const effectiveId = isGatedTarget ? "unlock-gate" : id;
-
+      if (id !== "total-glossary" && !id.startsWith("glossary-")) {
+        setActiveGlossaryId(null);
+      }
       if (mode !== "manual") {
-        pendingJumpRef.current = effectiveId;
+        pendingJumpRef.current = id;
         setMode("manual");
         setOpen(false);
         return;
       }
-      scrollToElementId(effectiveId);
+      scrollToElementId(id);
       setOpen(false);
-      if (effectiveId !== "unlock-gate") {
-        setActive(LAB_TO_TOPIC[effectiveId] ?? effectiveId);
+      setActive(LAB_TO_TOPIC[id] ?? id);
+    },
+    [mode, scrollToElementId],
+  );
+
+  const jumpToGlossary = useCallback(
+    (glossaryId: string, returnAnchor: string, returnLabel: string) => {
+      setLastReadingTarget({ anchor: returnAnchor, label: returnLabel });
+      setActiveGlossaryId(glossaryId);
+      const targetId = `glossary-${glossaryId}`;
+      if (mode !== "manual") {
+        pendingJumpRef.current = targetId;
+        setMode("manual");
+        setOpen(false);
+        return;
+      }
+      setOpen(false);
+      setActive("total-glossary");
+      if (document.getElementById(targetId)) {
+        scrollToElementId(targetId);
+      } else {
+        // Wait for TotalWordGlossary filter-reset effect to render the element
+        setTimeout(() => scrollToElementId(targetId), 60);
       }
     },
-    [advancedUnlocked, mode, scrollToElementId],
+    [mode, scrollToElementId],
   );
 
   const toggleBookmark = useCallback((n: number) => {
@@ -221,33 +255,17 @@ export function ManualApp() {
 
   const completeAndNext = useCallback(
     (n: number) => {
-      let all62NowDone = advancedUnlocked;
       setCompleted((prev) => {
         const next = prev.includes(n) ? prev : [...prev, n].sort((a, b) => a - b);
         if (!prev.includes(n)) saveCompleted(next);
-        const set = new Set(next);
-        all62NowDone = foundationTopics.every((t) => set.has(t.n));
         return next;
       });
 
-      if (n < FOUNDATION_TOPIC_COUNT) {
-        jump(`t${String(n + 1).padStart(2, "0")}`);
-      } else if (n === FOUNDATION_TOPIC_COUNT) {
-        if (all62NowDone) {
-          requestAnimationFrame(() => {
-            requestAnimationFrame(() => {
-              scrollToElementId("t63");
-              setActive("t63");
-            });
-          });
-        } else {
-          scrollToElementId("unlock-gate");
-        }
-      } else if (n >= 63 && n < 73) {
+      if (n < 73) {
         jump(`t${String(n + 1).padStart(2, "0")}`);
       }
     },
-    [advancedUnlocked, jump, scrollToElementId],
+    [jump],
   );
 
   // Scroll-spy on right pane: keeps left-pane topic + module synced accurately
@@ -266,7 +284,9 @@ export function ManualApp() {
       const p = max > 0 ? root.scrollTop / max : 0;
       if (barRef.current) barRef.current.style.width = `${Math.round(p * 1000) / 10}%`;
 
-      const nodes = root.querySelectorAll<HTMLElement>('article[id^="t"], section[id^="lab-"]');
+      const nodes = root.querySelectorAll<HTMLElement>(
+        'article[id^="t"], section[id^="lab-"], section[id="total-glossary"]',
+      );
       const origin = root.getBoundingClientRect().top;
       let current = "";
       nodes.forEach((node) => {
@@ -283,7 +303,7 @@ export function ManualApp() {
     root.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
     return () => root.removeEventListener("scroll", onScroll);
-  }, [mode, advancedUnlocked]);
+  }, [mode]);
 
   // Auto-scroll the left navigation container whenever the highlighted topic changes
   useEffect(() => {
@@ -317,9 +337,7 @@ export function ManualApp() {
     pendingJumpRef.current = null;
     requestAnimationFrame(() => {
       scrollToElementId(targetId);
-      if (targetId !== "unlock-gate") {
-        setActive(LAB_TO_TOPIC[targetId] ?? targetId);
-      }
+      setActive(LAB_TO_TOPIC[targetId] ?? targetId);
     });
   }, [mode, scrollToElementId]);
 
@@ -345,13 +363,15 @@ export function ManualApp() {
       toggleTopic,
       completeAndNext,
       advancedUnlocked,
+      readingMode,
       bookmarkSet,
       toggleBookmark,
       notes,
       saveNote,
       jumpToId: jump,
+      jumpToGlossary,
     }),
-    [completedSet, toggleTopic, completeAndNext, advancedUnlocked, bookmarkSet, toggleBookmark, notes, saveNote, jump],
+    [completedSet, toggleTopic, completeAndNext, advancedUnlocked, readingMode, bookmarkSet, toggleBookmark, notes, saveNote, jump, jumpToGlossary],
   );
 
   return (
@@ -362,13 +382,13 @@ export function ManualApp() {
         </div>
 
         {/* 3-Zone Top Navigation Bar */}
-        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-border px-3 py-2 md:gap-8 md:px-5 no-print">
+        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-border px-3 py-2 md:gap-6 md:px-5 no-print">
           <div className="flex min-w-0 items-center gap-2.5">
             {mode === "manual" ? (
               <button
                 type="button"
                 className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-md border border-border md:hidden"
-                aria-label={open ? "Close contents" : "Open contents"}
+                aria-label={open ? "Close topic list" : "Open topic list"}
                 onClick={() => setOpen((v) => !v)}
               >
                 {open ? <X className="size-5" /> : <Menu className="size-5" />}
@@ -382,30 +402,24 @@ export function ManualApp() {
               }}
               className="truncate text-sm font-semibold tracking-tight text-fg whitespace-nowrap md:text-base"
             >
-              Silicon Trenches — Cache &amp; Memory
+              Cache &amp; Memory Study Guide
             </a>
           </div>
 
-          <nav className="hidden items-center gap-3.5 text-xs font-medium text-muted xl:gap-5 xl:text-sm lg:flex" aria-label="Primary">
-            {modules.map((m) => {
-              const isLocked = Boolean(m.gated && !advancedUnlocked);
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => jump(m.id)}
-                  title={isLocked ? `Complete all 62 foundation topics to unlock Module ${m.n}` : m.title}
-                  className={`inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors ${
-                    isLocked ? "text-muted/60 hover:text-accent" : "hover:text-fg"
-                  }`}
-                >
-                  {isLocked ? <Lock className="size-3 text-accent/70" /> : null}
-                  <span>
-                    M{m.n}: {m.title.split(" ")[0]}
-                  </span>
-                </button>
-              );
-            })}
+          <nav className="hidden items-center gap-3 text-xs font-medium text-muted xl:gap-4 xl:text-sm lg:flex" aria-label="Modules">
+            {modules.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => jump(m.id)}
+                title={`Module ${m.n}: ${m.title}`}
+                className="inline-flex items-center gap-1 whitespace-nowrap shrink-0 transition-colors hover:text-fg"
+              >
+                <span>
+                  M{m.n}: {m.title.split(" ")[0]}
+                </span>
+              </button>
+            ))}
           </nav>
 
           <div className="flex shrink-0 items-center gap-2">
@@ -419,8 +433,8 @@ export function ManualApp() {
               }`}
             >
               <BookOpen className="size-4" />
-              <span className="hidden sm:inline">{mode === "cheatsheet" ? "Back to Manual" : "Cheat Sheet & Notes"}</span>
-              <span className="sm:hidden">{mode === "cheatsheet" ? "Manual" : "Cheat Sheet"}</span>
+              <span className="hidden sm:inline">{mode === "cheatsheet" ? "Back to Manual" : "Glossary & Formulas"}</span>
+              <span className="sm:hidden">{mode === "cheatsheet" ? "Manual" : "Glossary"}</span>
             </button>
             <button
               type="button"
@@ -432,7 +446,7 @@ export function ManualApp() {
               }`}
             >
               <GraduationCap className="size-4" />
-              <span>{mode === "quiz" ? "Back to Manual" : "Principal Quiz"}</span>
+              <span>{mode === "quiz" ? "Back to Manual" : "Practice Quiz"}</span>
             </button>
             <button
               type="button"
@@ -472,7 +486,7 @@ export function ManualApp() {
             {open ? (
               <button
                 type="button"
-                aria-label="Dismiss contents"
+                aria-label="Dismiss topic list"
                 className="absolute inset-0 z-20 bg-bg/70 md:hidden"
                 onClick={() => setOpen(false)}
               />
@@ -487,50 +501,53 @@ export function ManualApp() {
                 <input
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Filter 73 topics"
+                  placeholder="Search 73 topics..."
                   className="min-h-11 w-full bg-transparent text-sm text-fg outline-none placeholder:text-muted"
                 />
               </label>
 
-              {/* Foundation Mastery / Unlock Progress Strip */}
-              <div className="border-b border-border bg-surface-2/60 px-3 py-2.5">
+              {/* Reading Depth & Progress Strip */}
+              <div className="border-b border-border bg-surface-2/60 px-3 py-2.5 space-y-2">
                 <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="inline-flex items-center gap-1.5 font-mono text-[0.7rem] tracking-wide uppercase">
-                    {advancedUnlocked ? (
-                      <>
-                        <Unlock className="size-3.5 text-good" />
-                        <span className="font-semibold text-good">Modules 7–9 Unlocked</span>
-                      </>
-                    ) : (
-                      <>
-                        <Lock className="size-3.5 text-accent" />
-                        <span className="text-muted">Modules 7–9 Locked</span>
-                      </>
-                    )}
+                  <span className="font-mono text-[0.7rem] font-semibold tracking-wide text-good uppercase">
+                    Your Progress
                   </span>
                   <span className="font-mono text-[0.7rem] text-fg tabular-nums">
-                    {advancedUnlocked ? `${completed.length}/73` : `${foundationDoneCount}/62`}
+                    {completed.length}/73 Topics
                   </span>
                 </div>
-                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-bg">
+                <div className="h-1.5 overflow-hidden rounded-full bg-bg">
                   <div
-                    className={`h-full transition-[width] duration-300 ${
-                      advancedUnlocked ? "bg-good" : "bg-accent"
-                    }`}
+                    className="h-full bg-good transition-[width] duration-300"
                     style={{
-                      width: `${Math.round((foundationDoneCount / FOUNDATION_TOPIC_COUNT) * 100)}%`,
+                      width: `${Math.round((completed.length / 73) * 100)}%`,
                     }}
                   />
                 </div>
-                {!advancedUnlocked ? (
+                <div className="flex items-center gap-1 rounded-md border border-border bg-bg p-1 text-[0.7rem]">
                   <button
                     type="button"
-                    onClick={() => jump("unlock-gate")}
-                    className="mt-1.5 text-[0.72rem] text-muted underline-offset-2 hover:text-accent hover:underline"
+                    onClick={() => updateReadingMode("full")}
+                    className={`flex-1 rounded px-2 py-1 font-medium transition-colors ${
+                      readingMode === "full"
+                        ? "bg-accent text-accent-fg"
+                        : "text-muted hover:text-fg"
+                    }`}
                   >
-                    {remainingFoundation.length} foundation topics left to unlock M7–M9
+                    Full Guide
                   </button>
-                ) : null}
+                  <button
+                    type="button"
+                    onClick={() => updateReadingMode("essentials")}
+                    className={`flex-1 rounded px-2 py-1 font-medium transition-colors ${
+                      readingMode === "essentials"
+                        ? "bg-accent text-accent-fg"
+                        : "text-muted hover:text-fg"
+                    }`}
+                  >
+                    Quick Summary
+                  </button>
+                </div>
               </div>
 
               <nav ref={navRef} className="scroll-thin min-h-0 flex-1 overflow-y-auto px-2 py-2" aria-label="Topics">
@@ -540,7 +557,6 @@ export function ManualApp() {
                     mod={mod}
                     active={active}
                     completedSet={completedSet}
-                    advancedUnlocked={advancedUnlocked}
                     onJump={jump}
                     registerRef={(anchor, el) => {
                       itemRefs.current[anchor] = el;
@@ -548,82 +564,161 @@ export function ManualApp() {
                   />
                 ))}
                 {filtered.length === 0 ? (
-                  <p className="px-2 py-6 text-sm text-muted">No topic matches that filter.</p>
+                  <p className="px-2 py-6 text-sm text-muted">No topic matches "{query}".</p>
                 ) : null}
               </nav>
+
+              <div className="border-t border-border bg-surface-2/60 p-2">
+                <button
+                  ref={(el) => {
+                    itemRefs.current["total-glossary"] = el;
+                  }}
+                  type="button"
+                  onClick={() => jump("total-glossary")}
+                  className={`flex w-full min-h-10 items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left text-xs font-medium transition-colors ${
+                    active === "total-glossary"
+                      ? "bg-accent/20 text-fg ring-1 ring-inset ring-accent/40"
+                      : "text-fg/90 hover:bg-surface-2 hover:text-accent"
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <BookOpen className="size-3.5 text-accent" />
+                    <span>Total Word Glossary (A–Z)</span>
+                  </span>
+                  <span className="font-mono text-[0.65rem] text-muted">End</span>
+                </button>
+              </div>
             </aside>
 
             <main ref={mainRef} className="scroll-thin min-w-0 flex-1 overflow-y-auto">
               <div className="border-b border-border px-4 py-8 md:px-10">
-                <p className="font-mono text-xs tracking-[0.18em] text-accent uppercase">
-                  Complete Edition · 9 Modules · 73 Topics · 12 Interactive Labs · {advancedUnlocked ? "45-Scenario Full Quiz" : "36+9 Scenario Principal Quiz"}
+                <p className="font-mono text-xs tracking-[0.14em] text-accent uppercase">
+                  Student-Friendly Edition · 9 Modules · 73 Topics · 12 Interactive Simulators · 45 Practice Questions
                 </p>
                 <h1 className="mt-2 max-w-3xl text-3xl font-semibold tracking-tight md:text-4xl">
-                  Memory, from the capacitor up
+                  Computer Memory &amp; Caches, Explained Clearly
                 </h1>
                 <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted md:text-base">
-                  A working manual for people who time wordlines, size MSHRs, and verify memory ordering. Complete all 62
-                  foundation topics across Modules 1–6 to unlock Advanced Modules 7–9 (HBM/CXL/UCIe fabrics, security &amp; RAS, and Roofline performance modeling).
+                  Learn how computer memory works from the ground up — starting with plain-English explanations, everyday analogies, and key term definitions for every single topic, followed by diagrams, formulas, and hands-on simulators.
                 </p>
-                <div className="mt-4 flex flex-wrap gap-2">
+
+                {/* Primary Actions */}
+                <div className="mt-5 flex flex-wrap items-center gap-2.5">
                   <button
                     type="button"
                     className="min-h-11 rounded-md bg-accent px-4 text-sm font-medium text-accent-fg"
                     onClick={() => jump("t01")}
                   >
-                    Start at Topic 01
+                    Start Learning at Topic 01
                   </button>
                   <button
                     type="button"
                     className="min-h-11 rounded-md border border-accent px-4 text-sm font-medium text-fg hover:bg-accent/15"
                     onClick={() => setMode("quiz")}
                   >
-                    Open Principal Quiz ({advancedUnlocked ? 45 : 36})
+                    Practice Quiz (45 Questions)
+                  </button>
+                  <button
+                    type="button"
+                    className="min-h-11 rounded-md border border-border bg-surface px-4 text-sm font-medium text-fg hover:border-accent"
+                    onClick={() => jump("total-glossary")}
+                  >
+                    Total Word Glossary (A–Z)
                   </button>
                   <button
                     type="button"
                     className="min-h-11 rounded-md border border-border bg-surface px-4 text-sm font-medium text-fg hover:border-accent"
                     onClick={() => setMode("cheatsheet")}
                   >
-                    Cheat Sheet &amp; Sequences
+                    Formulas &amp; Notes Drawer
                   </button>
-                  {[
-                    ["lab-sram", "Lab 1: 6T SRAM"],
-                    ["lab-slicer", "Lab 2: Tag Matcher"],
-                    ["lab-policy", "Lab 3: Replacement/Write"],
-                    ["lab-mshr", "Lab 4: MSHR & SB"],
-                    ["lab-coherence", "Lab 5a: MOESI/SWMR"],
-                    ["lab-snoop-dir", "Lab 5b: Snoop vs Dir"],
-                    ["lab-false-sharing", "Lab 5c: False Sharing"],
-                    ["lab-flit-atomic", "Lab 5d: Flits & Atomics"],
-                    ["lab-vipt", "Lab 6: VIPT Aliasing"],
-                    ["lab-litmus", "Lab 7: Consistency Litmus"],
-                    ...(advancedUnlocked
-                      ? [
-                          ["lab-security", "Lab 8: Side-Channel & CAT"],
-                          ["lab-roofline", "Lab 9: Roofline & PMU"],
-                        ]
-                      : []),
-                  ].map(([id, label]) => (
-                    <button
-                      key={id}
-                      type="button"
-                      className="min-h-11 rounded-md border border-border px-3 font-mono text-xs hover:border-accent"
-                      onClick={() => jump(id)}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                  <a
-                    href="./coherence-lab.html"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex min-h-11 items-center rounded-md border border-accent/60 bg-accent/10 px-3 font-mono text-xs text-fg hover:bg-accent/20"
+                  <button
+                    type="button"
+                    onClick={() =>
+                      updateReadingMode(readingMode === "full" ? "essentials" : "full")
+                    }
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border bg-surface px-3.5 text-xs font-medium text-fg hover:border-accent"
                   >
-                    Coherence HTML Lab ↗
-                  </a>
+                    <Layers className="size-4 text-accent" />
+                    <span>
+                      {readingMode === "essentials"
+                        ? "Reading View: Quick Student Summary"
+                        : "Reading View: Full Textbook + Guides"}
+                    </span>
+                  </button>
+                </div>
+
+                {/* Guided Study Paths for New Students */}
+                <div className="mt-6 max-w-4xl">
+                  <p className="inline-flex items-center gap-1.5 font-mono text-[0.7rem] font-semibold tracking-wider text-muted uppercase">
+                    <Sparkles className="size-3.5 text-accent" />
+                    Where Should I Start? Pick a Study Path
+                  </p>
+                  <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                    {LEARNING_TRACKS.map((track) => {
+                      const firstNum = track.topicNums[0] ?? 1;
+                      const firstAnchor = `t${String(firstNum).padStart(2, "0")}`;
+                      return (
+                        <button
+                          key={track.id}
+                          type="button"
+                          onClick={() => jump(firstAnchor)}
+                          className="rounded-lg border border-border bg-surface p-3 text-left transition-colors hover:border-accent"
+                        >
+                          <p className="font-mono text-[0.68rem] font-semibold text-accent">
+                            Starts at Topic {String(firstNum).padStart(2, "0")}
+                          </p>
+                          <p className="mt-1 text-sm font-semibold text-fg leading-snug">{track.title}</p>
+                          <p className="mt-1 text-xs text-muted line-clamp-2">{track.subtitle}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Collapsible Clean Grid for the 12 Interactive Simulators */}
+                <div className="mt-5 max-w-4xl">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setLabsOpen((v) => !v)}
+                      aria-expanded={labsOpen}
+                      className="inline-flex min-h-10 items-center gap-2 rounded-md border border-border bg-surface px-3.5 text-xs font-medium text-fg hover:border-accent"
+                    >
+                      <Cpu className="size-4 text-accent" />
+                      <span>Browse All 12 Interactive Simulators</span>
+                      <ChevronDown className={`size-4 text-muted transition-transform ${labsOpen ? "rotate-180" : ""}`} />
+                    </button>
+                    <a
+                      href="./coherence-lab.html"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex min-h-10 items-center rounded-md border border-accent/60 bg-accent/10 px-3 font-mono text-xs text-fg hover:bg-accent/20"
+                    >
+                      Standalone Coherence Lab ↗
+                    </a>
+                  </div>
+
+                  {labsOpen ? (
+                    <div className="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                      {Object.entries(LAB_DIRECTORY).map(([id, meta]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          onClick={() => jump(id)}
+                          className="flex min-h-11 items-center justify-between gap-2 rounded-md border border-border bg-surface px-3 py-2 text-left text-xs transition-colors hover:border-accent"
+                        >
+                          <span className="font-medium text-fg">{meta.title}</span>
+                          <span className="font-mono text-[0.68rem] text-accent">
+                            Topic {String(meta.topicNum).padStart(2, "0")}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
                 </div>
               </div>
+
               <div className="px-4 py-8 md:px-10">
                 <Module1 />
                 <Module2 />
@@ -631,29 +726,22 @@ export function ManualApp() {
                 <Module4 />
                 <Module5 />
                 <Module6 />
-
-                {!advancedUnlocked ? (
-                  <UnlockGatePanel
-                    doneCount={foundationDoneCount}
-                    remaining={remainingFoundation}
-                    onJump={jump}
-                  />
-                ) : (
-                  <>
-                    <section className="my-12 max-w-3xl rounded-lg border border-good/50 bg-good/10 px-5 py-4">
-                      <p className="inline-flex items-center gap-2 font-mono text-xs font-semibold tracking-[0.14em] text-good uppercase">
-                        <Unlock className="size-4" />
-                        <span>All 62 Foundation Topics Complete — Modules 7–9 Unlocked</span>
-                      </p>
-                      <p className="mt-1.5 text-sm text-fg/90">
-                        Topics 63–73 are now open: Modern Memory Fabrics (HBM/CXL/UCIe/PIM), Microarchitectural Security &amp; RAS, and Roofline Performance Modeling.
-                      </p>
-                    </section>
-                    <Module7 />
-                    <Module8 />
-                    <Module9 />
-                  </>
-                )}
+                <Module7 />
+                <Module8 />
+                <Module9 />
+                <TotalWordGlossary
+                  id="total-glossary"
+                  activeGlossaryId={activeGlossaryId}
+                  returnTarget={lastReadingTarget}
+                  onReturn={(anchor) => {
+                    setActiveGlossaryId(null);
+                    jump(anchor);
+                  }}
+                  onJumpToTopic={(anchor) => {
+                    setActiveGlossaryId(null);
+                    jump(anchor);
+                  }}
+                />
               </div>
             </main>
           </div>
@@ -663,151 +751,58 @@ export function ManualApp() {
   );
 }
 
-function UnlockGatePanel({
-  doneCount,
-  remaining,
-  onJump,
-}: {
-  doneCount: number;
-  remaining: { n: number; title: string; anchor: string }[];
-  onJump: (id: string) => void;
-}) {
-  const gatedModules = modules.filter((m) => m.gated);
-  const pct = Math.round((doneCount / FOUNDATION_TOPIC_COUNT) * 100);
-
-  return (
-    <section
-      id="unlock-gate"
-      className="scroll-mt-24 my-14 max-w-3xl rounded-xl border border-accent/40 bg-surface p-6"
-      aria-label="Modules 7 to 9 Locked"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="inline-flex items-center gap-2 font-mono text-xs font-semibold tracking-[0.16em] text-accent uppercase">
-            <Lock className="size-4" />
-            <span>Modules 7–9 Locked · Foundation Gate</span>
-          </p>
-          <h2 className="mt-2 text-2xl font-semibold tracking-tight text-fg">
-            Complete all 62 foundation topics to unlock Advanced Modules 7–9
-          </h2>
-          <p className="mt-2 text-sm leading-relaxed text-muted">
-            Mark each chapter complete as you finish Modules 1–6 ({doneCount} of {FOUNDATION_TOPIC_COUNT} completed,{" "}
-            {remaining.length} remaining). Topics 63–73 unlock automatically the instant Topic 62/62 is complete.
-          </p>
-        </div>
-        <div className="rounded-lg border border-border bg-surface-2 px-4 py-2.5 text-right font-mono">
-          <div className="text-lg font-semibold text-accent tabular-nums">
-            {doneCount} / {FOUNDATION_TOPIC_COUNT}
-          </div>
-          <div className="text-[0.68rem] text-muted uppercase">{pct}% Complete</div>
-        </div>
-      </div>
-
-      <div className="mt-4 h-2 overflow-hidden rounded-full bg-surface-2">
-        <div className="h-full bg-accent transition-[width] duration-300" style={{ width: `${pct}%` }} />
-      </div>
-
-      <div className="mt-6 grid gap-3 sm:grid-cols-3">
-        {gatedModules.map((mod) => (
-          <div key={mod.id} className="rounded-lg border border-border bg-surface-2/60 p-3.5">
-            <p className="inline-flex items-center gap-1.5 font-mono text-[0.7rem] text-accent uppercase">
-              <Lock className="size-3" />
-              <span>Module {mod.n}</span>
-            </p>
-            <h3 className="mt-1 text-sm font-semibold text-fg">{mod.title}</h3>
-            <ul className="mt-2 space-y-1 text-xs text-muted">
-              {mod.topics.map((topic) => (
-                <li key={topic.anchor}>
-                  {String(topic.n).padStart(2, "0")}. {topic.title}
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-      </div>
-
-      {remaining.length > 0 ? (
-        <div className="mt-6 border-t border-border pt-4">
-          <p className="font-mono text-[0.7rem] tracking-[0.12em] text-muted uppercase">
-            Remaining Incomplete Topics ({remaining.length}) — Click to Jump
-          </p>
-          <div className="mt-2.5 flex max-h-44 flex-wrap gap-1.5 overflow-y-auto pr-1">
-            {remaining.map((topic) => (
-              <button
-                key={topic.anchor}
-                type="button"
-                onClick={() => onJump(topic.anchor)}
-                className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-border bg-surface-2 px-2.5 py-1 text-left font-mono text-xs text-fg transition-colors hover:border-accent hover:text-accent"
-              >
-                <span className="text-accent">{String(topic.n).padStart(2, "0")}</span>
-                <span className="max-w-[14rem] truncate font-sans">{topic.title}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      ) : null}
-    </section>
-  );
-}
-
 function ModuleNav({
   mod,
   active,
   completedSet,
-  advancedUnlocked,
   onJump,
   registerRef,
 }: {
   mod: Module;
   active: string;
   completedSet: Set<number>;
-  advancedUnlocked: boolean;
   onJump: (id: string) => void;
   registerRef: (anchor: string, el: HTMLElement | null) => void;
 }) {
-  const isLocked = Boolean(mod.gated && !advancedUnlocked);
-  const isActiveMod = !isLocked && mod.topics.some((topic) => topic.anchor === active);
+  const isActiveMod = mod.topics.some((topic) => topic.anchor === active);
   const doneInMod = mod.topics.filter((t) => completedSet.has(t.n)).length;
 
   return (
-    <div className={`mb-3 ${isLocked ? "opacity-70" : ""}`}>
+    <div className="mb-3">
       <button
         type="button"
-        onClick={() => onJump(isLocked ? "unlock-gate" : mod.id)}
+        onClick={() => onJump(mod.id)}
         className={`flex w-full min-h-11 items-baseline justify-between gap-2 rounded-md px-2 text-left transition-colors ${
           isActiveMod ? "bg-surface-2 text-fg" : "text-fg/85 hover:bg-surface-2"
         }`}
       >
         <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
-          {isLocked ? <Lock className="size-3.5 shrink-0 text-accent" /> : null}
           <span>
             {mod.n}. {mod.title}
           </span>
         </span>
         <span
           className={`shrink-0 font-mono text-[0.62rem] uppercase tabular-nums ${
-            isLocked ? "text-accent" : isActiveMod ? "text-accent font-semibold" : "text-muted"
+            isActiveMod ? "text-accent font-semibold" : "text-muted"
           }`}
         >
-          {isLocked ? "Locked" : isActiveMod ? "Reading" : `${doneInMod}/${mod.topics.length}`}
+          {isActiveMod ? "Reading" : `${doneInMod}/${mod.topics.length}`}
         </span>
       </button>
       <ul className="mt-1 space-y-0.5">
         {mod.topics.map((topic) => {
-          const on = !isLocked && active === topic.anchor;
-          const done = !isLocked && completedSet.has(topic.n);
+          const on = active === topic.anchor;
+          const done = completedSet.has(topic.n);
           return (
             <li key={topic.anchor}>
               <button
                 ref={(el) => registerRef(topic.anchor, el)}
                 type="button"
-                onClick={() => onJump(isLocked ? "unlock-gate" : topic.anchor)}
+                onClick={() => onJump(topic.anchor)}
                 className={`flex w-full min-h-10 items-start gap-2 rounded-md px-2 py-2 text-left text-sm transition-colors ${
                   on
                     ? "bg-accent/20 font-medium text-fg ring-1 ring-inset ring-accent/40"
-                    : isLocked
-                      ? "text-muted/75 hover:bg-surface-2 hover:text-muted"
-                      : "text-muted hover:bg-surface-2 hover:text-fg"
+                    : "text-muted hover:bg-surface-2 hover:text-fg"
                 }`}
               >
                 <span className={`font-mono text-xs tabular-nums ${on ? "font-semibold text-accent" : "text-accent/80"}`}>
@@ -816,8 +811,6 @@ function ModuleNav({
                 <span className="min-w-0 flex-1 leading-snug">{topic.title}</span>
                 {done ? (
                   <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-good" aria-label="Completed" />
-                ) : isLocked ? (
-                  <Lock className="mt-0.5 size-3 shrink-0 text-muted/60" aria-label="Locked" />
                 ) : null}
               </button>
             </li>

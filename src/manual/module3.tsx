@@ -5,10 +5,10 @@ export function Module3() {
   return (
     <>
       <header id="m3" className="scroll-mt-24 mt-14 mb-8 max-w-3xl">
-        <p className="font-mono text-xs tracking-[0.16em] text-accent uppercase">Module 3 · Topics 18–28</p>
-        <h2 className="mt-1 text-3xl font-semibold tracking-tight">Cache operations and policies</h2>
+        <p className="font-mono text-xs tracking-[0.14em] text-accent uppercase">Module 3 · Topics 18–28 · Hits, Misses &amp; Rules</p>
+        <h2 className="mt-1 text-3xl font-semibold tracking-tight">Cache Operations and Policies</h2>
         <p className="mt-3 text-sm leading-relaxed text-muted">
-          What happens on the rising clock edge after the tag match resolves—hits, refills, victim selection, write policies, scan resistance, maintenance instructions, and the mathematical laws that govern AMAT.
+          Follow what happens step by step when the CPU reads or writes memory: fast hits, slow misses, picking which old item to replace (LRU, FIFO, SRRIP), deciding when writes reach RAM (write-through vs. write-back), and calculating average speed with AMAT.
         </p>
       </header>
       <Topic18 />

@@ -530,26 +530,26 @@ export interface LearningTrack {
 export const LEARNING_TRACKS: LearningTrack[] = [
   {
     id: "track-silicon",
-    title: "Track 1: Cell Physics → Lookup Pipeline",
-    subtitle: "From 6T transistors & address bit-slicing through bank arbitration and lockup-free MSHRs.",
+    title: "Path 1: Memory & Cache Basics",
+    subtitle: "Start from SRAM vs. DRAM cells, address splitting (Tag/Index/Offset), hits, misses, and buffers.",
     topicNums: [1, 2, 3, 4, 8, 10, 12, 16, 18, 19, 32, 35, 45, 46],
   },
   {
     id: "track-coherence",
-    title: "Track 2: Coherence & Memory Ordering",
-    subtitle: "From dirty bits & store buffers through SWMR, MOESI, snoop filters, CHI atomics, and TSO/ARM litmus tests.",
+    title: "Path 2: Multi-Core Sharing & Order",
+    subtitle: "Learn write policies, MESI/MOESI protocols, snooping vs. directories, false sharing, and fences.",
     topicNums: [11, 24, 25, 43, 48, 49, 50, 51, 52, 53, 54, 62],
   },
   {
     id: "track-vm",
-    title: "Track 3: Virtual Memory, Security & RAS",
-    subtitle: "From radix walkers & VIPT anti-aliasing through side channels, Spectre transient windows, CAT/MTE, and poison bits.",
+    title: "Path 3: Virtual Memory & Security",
+    subtitle: "Follow page tables, TLBs, VIPT caches, timing side channels, Spectre defenses, and error protection.",
     topicNums: [55, 56, 57, 58, 59, 60, 61, 40, 41, 67, 68, 69, 70],
   },
   {
     id: "track-fabrics",
-    title: "Track 4: HBM4/CXL Fabrics & Roofline Tuning",
-    subtitle: "From memory-wall Little's Law through HBM/CXL/UCIe/PIM, Roofline ridge points, PMU TMA, and NUMA tiling.",
+    title: "Path 4: Modern Chips & Speed Tuning",
+    subtitle: "Explore HBM stacked memory, CXL pools, chiplets, Roofline charts, PMU counters, and loop tiling.",
     topicNums: [5, 6, 7, 27, 28, 63, 64, 65, 66, 71, 72, 73],
   },
 ];

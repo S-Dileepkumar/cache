@@ -12,10 +12,10 @@ export function Module5() {
   return (
     <>
       <header id="m5" className="scroll-mt-24 mt-14 mb-8 max-w-3xl">
-        <p className="font-mono text-xs tracking-[0.16em] text-accent uppercase">Module 5 · Topics 42–54</p>
-        <h2 className="mt-1 text-3xl font-semibold tracking-tight">Advanced cache architecture</h2>
+        <p className="font-mono text-xs tracking-[0.14em] text-accent uppercase">Module 5 · Topics 42–54 · Multi-Core &amp; Coherence</p>
+        <h2 className="mt-1 text-3xl font-semibold tracking-tight">Advanced Cache Architecture</h2>
         <p className="mt-3 text-sm leading-relaxed text-muted">
-          Scaling from one core to 128+ cores across 2D meshes, bidirectional rings, and chiplets: NUCA slice hashing, inclusion/exclusion hierarchies, lockup-free MSHRs, ROB-depth MLP, critical-word bypass, store buffers, MOESI/MESIF state machines, sparse snoop filters, false sharing, AMBA CHI/TileLink virtual channels, and Near/Far atomic coherence.
+          Discover how multi-core processors scale from 1 core to 128+ cores. Learn how caches handle many misses at once (MSHRs), keep shared data consistent across cores (MESI/MOESI protocols, snooping vs. directories), avoid false sharing slowdowns, and execute safe atomic updates.
         </p>
       </header>
       <Topic42 />

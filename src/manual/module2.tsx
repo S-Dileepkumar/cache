@@ -5,10 +5,10 @@ export function Module2() {
   return (
     <>
       <header id="m2" className="scroll-mt-24 mt-14 mb-8 max-w-3xl">
-        <p className="font-mono text-xs tracking-[0.16em] text-accent uppercase">Module 2 · Topics 08–17</p>
-        <h2 className="mt-1 text-3xl font-semibold tracking-tight">Cache fundamentals</h2>
+        <p className="font-mono text-xs tracking-[0.14em] text-accent uppercase">Module 2 · Topics 08–17 · How Caches Store Data</p>
+        <h2 className="mt-1 text-3xl font-semibold tracking-tight">Cache Fundamentals</h2>
         <p className="mt-3 text-sm leading-relaxed text-muted">
-          Turning raw 6T SRAM macros into an associative hardware hash table. Every bit in the address is routed to a specific decoder, comparator, or byte-lane MUX, and every status bit carries real silicon area and power.
+          Learn how a CPU turns raw memory into an organized lookup table. You will see how caches slice binary addresses into Tag, Index, and Offset bits, track data with Valid and Dirty bits, and choose between direct-mapped, fully associative, and set-associative layouts.
         </p>
       </header>
       <Topic8 />

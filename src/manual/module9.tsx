@@ -5,14 +5,14 @@ export function Module9() {
   return (
     <>
       <header id="m9" className="scroll-mt-24 mt-14 mb-8 max-w-3xl">
-        <p className="font-mono text-xs tracking-[0.16em] text-accent uppercase">
-          Module 9 · Topics 71–73 · Unlocked Edition
+        <p className="font-mono text-xs tracking-[0.14em] text-accent uppercase">
+          Module 9 · Topics 71–73 · Speed &amp; Real-World Tuning
         </p>
         <h2 className="mt-1 text-3xl font-semibold tracking-tight">
-          Performance modeling, profiling &amp; compiler/OS co-design
+          Performance Modeling, Profiling &amp; Compiler/OS Co-Design
         </h2>
         <p className="mt-3 text-sm leading-relaxed text-muted">
-          Microarchitectural hardware only reaches peak throughput when paired with disciplined analytical models (Roofline), silicon telemetry (PMU counters &amp; Top-Down stall attribution), and compiler/OS co-design (loop tiling, power-of-2 padding, huge pages, and NUMA placement).
+          Put everything into practice to make real software run faster: read Roofline performance charts, measure cache misses with CPU hardware counters, and apply proven compiler and OS optimizations like loop tiling, padding, huge pages, and NUMA placement.
         </p>
       </header>
       <Topic71 />

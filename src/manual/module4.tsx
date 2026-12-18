@@ -5,10 +5,10 @@ export function Module4() {
   return (
     <>
       <header id="m4" className="scroll-mt-24 mt-14 mb-8 max-w-3xl">
-        <p className="font-mono text-xs tracking-[0.16em] text-accent uppercase">Module 4 · Topics 29–41</p>
-        <h2 className="mt-1 text-3xl font-semibold tracking-tight">Cache microarchitecture</h2>
+        <p className="font-mono text-xs tracking-[0.14em] text-accent uppercase">Module 4 · Topics 29–41 · Inside the Cache Controller</p>
+        <h2 className="mt-1 text-3xl font-semibold tracking-tight">Cache Microarchitecture</h2>
         <p className="mt-3 text-sm leading-relaxed text-muted">
-          The pipeline, arbiters, fill/store buffers, banking structures, hardware prefetchers, memory attributes, ECC codes, and side-channel security defenses that turn a textbook cache into tape-out-ready RTL.
+          Go inside the hardware that connects the CPU to L1 cache: why instruction and data caches are split, how pipelines and buffers keep data moving smoothly, how prefetchers guess what you need next, and how error-checking codes (ECC) protect data.
         </p>
       </header>
       <Topic29 />

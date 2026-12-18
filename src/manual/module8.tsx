@@ -5,14 +5,14 @@ export function Module8() {
   return (
     <>
       <header id="m8" className="scroll-mt-24 mt-14 mb-8 max-w-3xl">
-        <p className="font-mono text-xs tracking-[0.16em] text-accent uppercase">
-          Module 8 · Topics 67–70 · Unlocked Edition
+        <p className="font-mono text-xs tracking-[0.14em] text-accent uppercase">
+          Module 8 · Topics 67–70 · Security &amp; Reliability
         </p>
         <h2 className="mt-1 text-3xl font-semibold tracking-tight">
-          Microarchitectural security &amp; reliability
+          Microarchitectural Security &amp; Reliability
         </h2>
         <p className="mt-3 text-sm leading-relaxed text-muted">
-          Because caches turn nanoseconds into shared microarchitectural state, attackers extract secrets via timing side channels and speculative transient execution, while hardware designers defend both secrecy (CAT, randomized sets, MTE) and silicon integrity (patrol scrubbing, poison bits, SDC containment).
+          See how cache timing differences and speculative execution can accidentally leak secrets (like Spectre), how modern chips block those leaks with cache partitioning and barriers, and how servers recover safely from hardware bit errors.
         </p>
       </header>
       <Topic67 />

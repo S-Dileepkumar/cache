@@ -794,10 +794,15 @@ interface PersistedQuizState {
 
 const STORAGE_KEY = "st-principal-quiz-v2";
 const LEVELS: Array<"All" | QuizLevel> = ["All", "Staff", "Principal", "Fellow"];
+const LEVEL_DISPLAY: Record<QuizLevel, string> = {
+  Staff: "Foundations (Staff)",
+  Principal: "Core Design (Principal)",
+  Fellow: "Advanced (Fellow)",
+};
 
 export function PrincipalQuiz({
   onJumpToTopic,
-  advancedUnlocked = false,
+  advancedUnlocked = true,
 }: {
   onJumpToTopic: (anchor: string) => void;
   advancedUnlocked?: boolean;
@@ -965,14 +970,14 @@ export function PrincipalQuiz({
       {/* Header summary */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
         <div>
-          <p className="font-mono text-xs tracking-[0.16em] text-accent uppercase">
-            Scenario Set #{round} · {roundQuestions.length} Silicon Scenarios · {advancedUnlocked ? "Modules 1–9 (Full Unlocked)" : "Modules 1–6 (Complete 62 Topics for M7–M9)"}
+          <p className="font-mono text-xs tracking-[0.14em] text-accent uppercase">
+            Practice Set #{round} · {roundQuestions.length} Questions · All 9 Modules Open
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-fg md:text-3xl">
-            Multi-Level Architectural Quiz &amp; Schematic Verification
+            Practice Quiz &amp; Visual Concept Check
           </h1>
           <p className="mt-2 max-w-2xl text-sm text-muted">
-            Select your engineering tier (Staff, Principal, or Fellow) and module scope. Completing every question in the active set automatically rotates in a brand-new set of scenarios.
+            Pick a difficulty level (Foundations, Core Design, or Advanced) and filter by module. After each answer, see a clear explanation and jump straight to the matching chapter to review.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2.5">
@@ -980,7 +985,7 @@ export function PrincipalQuiz({
             <p className="text-[0.65rem] text-muted uppercase">Set #{round} Score</p>
             <p className="text-base font-semibold text-fg tabular-nums">
               {stats.filteredCorrect} / {filtered.length}{" "}
-              <span className="text-xs text-muted">({stats.filteredAnswered} tried)</span>
+              <span className="text-xs text-muted">({stats.filteredAnswered} answered)</span>
             </p>
           </div>
           <button
@@ -991,10 +996,10 @@ export function PrincipalQuiz({
               saveState(round + 1, {}, history);
             }}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-accent/60 bg-accent/10 px-3 text-xs font-mono text-accent hover:bg-accent/20"
-            title="Switch to next scenario set immediately"
+            title="Load a new set of questions immediately"
           >
             <RefreshCw className="size-3.5" />
-            New Set
+            New Questions
           </button>
           <button
             type="button"
@@ -1006,17 +1011,17 @@ export function PrincipalQuiz({
             className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-border bg-surface-2 px-3 text-xs font-mono text-fg hover:border-accent"
           >
             <RotateCcw className="size-3.5" />
-            Reset Set
+            Reset Score
           </button>
         </div>
       </div>
 
-      {/* Engineering Level Selector + Auto-Rotate Toggle */}
+      {/* Difficulty Selector + Auto-Rotate Toggle */}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface p-2">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="inline-flex items-center gap-1 px-2 font-mono text-[0.7rem] tracking-wider text-muted uppercase">
             <Layers className="size-3.5 text-accent" />
-            Level:
+            Difficulty:
           </span>
           {LEVELS.map((lvl) => {
             const counts =
@@ -1037,7 +1042,7 @@ export function PrincipalQuiz({
                     : "border border-border/60 bg-bg text-muted hover:text-fg"
                 }`}
               >
-                {lvl === "All" ? "All Levels" : lvl} ({counts})
+                {lvl === "All" ? "All Levels" : LEVEL_DISPLAY[lvl]} ({counts})
               </button>
             );
           })}
@@ -1050,7 +1055,7 @@ export function PrincipalQuiz({
             onChange={(e) => setAutoRotate(e.target.checked)}
             className="size-4 accent-accent"
           />
-          Auto-change all on completion
+          Auto-load new set when finished
         </label>
       </div>
 
@@ -1069,7 +1074,6 @@ export function PrincipalQuiz({
           All Modules ({roundQuestions.filter((q) => levelFilter === "All" || q.difficulty === levelFilter).length})
         </button>
         {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((m) => {
-          const lockedMod = m >= 7 && !advancedUnlocked;
           const matching = roundQuestions.filter(
             (q) => q.moduleNum === m && (levelFilter === "All" || q.difficulty === levelFilter),
           );
@@ -1078,8 +1082,8 @@ export function PrincipalQuiz({
             <button
               key={m}
               type="button"
-              disabled={lockedMod || matching.length === 0}
-              title={lockedMod ? "Complete all 62 foundation topics to unlock Modules 7–9 quiz scenarios" : `Filter Module ${m}`}
+              disabled={matching.length === 0}
+              title={`Filter Module ${m}`}
               onClick={() => {
                 setModFilter(m);
                 setQIndex(0);
@@ -1088,7 +1092,7 @@ export function PrincipalQuiz({
                 modFilter === m ? "bg-accent text-accent-fg font-semibold" : "text-muted hover:text-fg"
               }`}
             >
-              M{m} {lockedMod ? "(Lock)" : `(${corr}/${matching.length})`}
+              M{m} ({corr}/{matching.length})
             </button>
           );
         })}
@@ -1232,14 +1236,14 @@ export function PrincipalQuiz({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className={`inline-flex items-center gap-1.5 font-mono text-xs font-semibold uppercase ${isCorrect ? "text-good" : "text-bad"}`}>
                 {isCorrect ? <CheckCircle2 className="size-4" /> : <ShieldAlert className="size-4" />}
-                {isCorrect ? "Verified — Silicon Root Cause Confirmed" : "Mismatch — Review Architectural Invariant"}
+                {isCorrect ? "Correct — Great Job!" : "Not Quite — Here Is the Key Idea"}
               </p>
               <button
                 type="button"
                 onClick={() => onJumpToTopic(cur.topicAnchor)}
                 className="inline-flex min-h-9 items-center gap-1.5 rounded border border-border bg-surface px-3 font-mono text-xs text-fg hover:border-accent"
               >
-                Open Topic {String(cur.topicNum).padStart(2, "0")}
+                Review Topic {String(cur.topicNum).padStart(2, "0")}
                 <ArrowRight className="size-3.5" />
               </button>
             </div>
@@ -1258,7 +1262,7 @@ export function PrincipalQuiz({
             onClick={() => setQIndex((i) => Math.max(0, i - 1))}
             className="min-h-11 rounded-md border border-border bg-surface-2 px-4 text-sm text-fg disabled:opacity-40"
           >
-            Previous Scenario
+            Previous Question
           </button>
           <div className="flex flex-wrap items-center gap-2">
             {stats.allFilteredDone ? (
@@ -1268,7 +1272,7 @@ export function PrincipalQuiz({
                 className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-good px-4 text-sm font-medium text-bg"
               >
                 <RefreshCw className="size-4" />
-                Complete &amp; Load All New Questions (Set #{round + 1})
+                Load Fresh Practice Set (Set #{round + 1})
               </button>
             ) : null}
             <button
@@ -1283,7 +1287,7 @@ export function PrincipalQuiz({
               className="min-h-11 rounded-md bg-accent px-4 text-sm font-medium text-accent-fg"
             >
               {safeIdx < filtered.length - 1
-                ? "Next Scenario"
+                ? "Next Question"
                 : stats.allFilteredDone
                   ? "Jump to First"
                   : "Next Unanswered"}
@@ -1292,20 +1296,20 @@ export function PrincipalQuiz({
         </div>
       </article>
 
-      {/* Weak-Topic & Module Diagnostic Breakdown */}
+      {/* Weak-Topic & Module Score Summary */}
       {stats.totalAnswered > 0 ? (
         <div className="mt-5 rounded-lg border border-border bg-surface p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-mono text-[0.7rem] tracking-[0.14em] text-accent uppercase">
-              Weak-Topic &amp; Module Diagnostic Report
+            <p className="font-mono text-[0.7rem] tracking-[0.12em] text-accent uppercase">
+              Your Score by Module &amp; Topics to Review
             </p>
             <span className="font-mono text-xs text-muted tabular-nums">
-              {stats.totalCorrect}/{stats.totalAnswered} verified ({Math.round((stats.totalCorrect / stats.totalAnswered) * 100)}%)
+              {stats.totalCorrect}/{stats.totalAnswered} correct ({Math.round((stats.totalCorrect / stats.totalAnswered) * 100)}%)
             </span>
           </div>
 
           <div className="mt-3 grid gap-2 sm:grid-cols-3 md:grid-cols-5">
-            {(advancedUnlocked ? [1, 2, 3, 4, 5, 6, 7, 8, 9] : [1, 2, 3, 4, 5, 6]).map((m) => {
+            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((m) => {
               const rec = stats.perMod[m];
               if (!rec || rec.answered === 0) return null;
               const pct = Math.round((rec.correct / rec.answered) * 100);
@@ -1324,7 +1328,7 @@ export function PrincipalQuiz({
           {stats.missedQuestions.length > 0 ? (
             <div className="mt-3 border-t border-border pt-3">
               <p className="font-mono text-[0.68rem] tracking-wider text-bad uppercase">
-                Missed Scenarios — Recommended Chapter Remediation ({stats.missedQuestions.length})
+                Questions Missed — Click a Topic to Review ({stats.missedQuestions.length})
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {stats.missedQuestions.map((mq) => (

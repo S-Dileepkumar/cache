@@ -5,12 +5,10 @@ export function Module1() {
   return (
     <>
       <header id="m1" className="scroll-mt-24 mb-8 max-w-3xl">
-        <p className="font-mono text-xs tracking-[0.16em] text-accent uppercase">Module 1 · Topics 01–07</p>
-        <h2 className="mt-1 text-3xl font-semibold tracking-tight">Memory fundamentals</h2>
+        <p className="font-mono text-xs tracking-[0.14em] text-accent uppercase">Module 1 · Topics 01–07 · Foundations</p>
+        <h2 className="mt-1 text-3xl font-semibold tracking-tight">Memory Fundamentals</h2>
         <p className="mt-3 text-sm leading-relaxed text-muted">
-          Everything above this module — tags, MSHRs, MOESI, VIPT — is a strategy for not touching the
-          wrong capacitor. Start at the charge, the wire, and the clock edge. The sense-amp lab sits after
-          topic 3, once the ratios that keep a read from being a write are on the table.
+          Start here if you are new to computer architecture. This module explains why computers need several layers of memory (registers, caches, RAM, and SSDs), how memory cells store 1s and 0s, and why program habits make caches work so well. After Topic 03, try the interactive memory-cell lab below.
         </p>
       </header>
       <Topic1 />
